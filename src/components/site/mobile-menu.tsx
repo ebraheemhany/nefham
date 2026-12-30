@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { navLinks } from "@/lib/site";
+import { DESK, navLinks } from "@/lib/site";
 
 export function MobileMenu() {
   const [open, setOpen] = useState(false);
@@ -16,7 +16,7 @@ export function MobileMenu() {
       </button>
       <nav id="mobile-menu" aria-label="القائمة الرئيسية" hidden={!open} className="mobile-menu">
         <ul>
-          {navLinks.map((link) => (
+          {[{ href: DESK, label: "مكتبي" }, ...navLinks].map((link) => (
             <li key={link.href}>
               <Link href={link.href} onClick={() => setOpen(false)}>
                 {link.label}

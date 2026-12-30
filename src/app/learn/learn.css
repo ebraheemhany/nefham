@@ -329,29 +329,6 @@
     background: linear-gradient(#0a50ad, #1277d3 45%, #2ba6ec 72%, #f3fbff);
   }
 
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    font-size: 1.0625rem;
-    transition: color 0.2s;
-  }
-
-  .back-link:hover {
-    color: var(--color-sun);
-  }
-
-  .back-link svg {
-    flex-shrink: 0;
-    width: 1.35rem;
-    transition: transform 0.2s;
-  }
-
-  .back-link:hover svg {
-    transform: translateX(3px);
-  }
-
   .lesson-top h1 {
     font-size: clamp(2rem, 4.6vw, 3.5rem);
     font-weight: 800;
@@ -592,6 +569,34 @@
     text-decoration-thickness: 3px;
     text-underline-offset: 0.35em;
     rotate: -1.5deg;
+  }
+
+  .more-practice {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1rem clamp(1.25rem, 3vw, 2.25rem);
+    border-radius: 1.6rem;
+    background: linear-gradient(100deg, #fff3c9, #ffe28a);
+    box-shadow: 0 30px 50px -34px rgb(190 128 0 / 0.8);
+    transition: transform 0.25s;
+  }
+
+  .more-practice:hover {
+    transform: translateY(-3px);
+  }
+
+  .more-practice img {
+    flex-shrink: 0;
+    width: 5rem;
+    height: auto;
+    margin-block: -1.75rem 0;
+  }
+
+  .more-practice strong {
+    display: block;
+    font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+    line-height: 1.5;
   }
 
   .next-lesson {

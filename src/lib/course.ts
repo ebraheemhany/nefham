@@ -1,4 +1,4 @@
-/** Turns an address such as /learn/eg/6/math into the subject, its terms and its lessons. Server only. */
+/** Turns an address such as /learn/eg/6/math into the subject, its terms and its lessons. */
 import { countries, type Country, type Grade, type Subject } from "@/data/curriculum";
 import { lessonContent, type LessonContent, type LessonKey } from "@/data/lesson-content";
 import { outlines } from "@/data/outlines";

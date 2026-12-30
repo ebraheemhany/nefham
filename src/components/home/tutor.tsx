@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { SOON } from "@/lib/site";
+import { bookPath } from "@/lib/site";
 import { useCurriculum } from "./curriculum-context";
 import { Fraction } from "./fraction";
 import { Render } from "./render";
 
 export function Tutor() {
-  const { subject, grade } = useCurriculum();
+  const { country, subject, grade } = useCurriculum();
 
   return (
     <section id="tutor" className="tutor" aria-labelledby="tutor-title">
@@ -25,7 +25,7 @@ export function Tutor() {
               غيّر المادة أو الصف
             </a>
           </p>
-          <Link href={SOON} className="button button-sun">
+          <Link href={bookPath(country.id, grade.slug, subject.id)} className="button button-sun">
             احجز حصة
           </Link>
         </div>

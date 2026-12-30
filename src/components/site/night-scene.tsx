@@ -4,22 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Render } from "@/components/home/render";
-import { SOON } from "@/lib/site";
-
-/** Halton sequence: scattered evenly, and the same on the server and in the browser. */
-function halton(index: number, base: number) {
-  let result = 0;
-  for (let f = 1 / base, i = index; i > 0; i = Math.floor(i / base), f /= base) result += f * (i % base);
-  return result;
-}
-const stars = Array.from({ length: 110 }, (_, i) => ({
-  x: `${(halton(i + 1, 2) * 100).toFixed(2)}%`,
-  y: `${(halton(i + 1, 3) * 100).toFixed(2)}%`,
-  r: (0.6 + halton(i + 1, 5) ** 3 * 1.5).toFixed(2),
-  // Two thirds of the stars come out only when the lamp is off.
-  late: i % 3 !== 0,
-  twinkle: i % 7 === 0,
-}));
+import { BOOK } from "@/lib/site";
+import { Stars } from "./stars";
 
 /** The end of the page: a desk at night, with a lamp the visitor can switch off. */
 export function NightScene({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
@@ -29,11 +15,7 @@ export function NightScene({ children, compact = false }: { children: ReactNode;
   return (
     <footer className="night" data-lamp={lit ? "on" : "off"} data-compact={compact}>
       <div aria-hidden className="night-sky">
-        <svg className="stars">
-          {stars.map((star) => (
-            <circle key={star.x} cx={star.x} cy={star.y} r={star.r} data-late={star.late} data-twinkle={star.twinkle} />
-          ))}
-        </svg>
+        <Stars />
         <Render name="cloud" sizes="420px" className="night-cloud night-cloud-1" />
         <Render name="cloud" sizes="300px" className="night-cloud night-cloud-2" />
         <Image src="/night/moon.webp" alt="" width={480} height={480} sizes="180px" className="moon" />
@@ -51,7 +33,7 @@ export function NightScene({ children, compact = false }: { children: ReactNode;
             <Link href="/#curriculum" className="button button-sun">
               اختر صفّك
             </Link>
-            <Link href={SOON} className="button button-glass">
+            <Link href={BOOK} className="button button-glass">
               احجز حصة
             </Link>
           </div>

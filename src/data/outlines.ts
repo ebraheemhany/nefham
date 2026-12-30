@@ -5,8 +5,8 @@
  * any ministry's real table of contents. The content team replaces them with the
  * actual units of each grade before launch.
  *
- * Server only: import this from pages, not from client components, so that the
- * full list never ships to the browser.
+ * It is long, so lesson pages read it on the server. Only the booking form ships it
+ * to the browser, to list the lessons of any grade.
  */
 import type { Level, SubjectArt } from "./curriculum";
 

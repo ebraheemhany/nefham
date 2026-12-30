@@ -5,6 +5,7 @@ import { LessonPlayer } from "@/components/home/lesson-player";
 import { LessonPractice } from "@/components/home/lesson-practice";
 import type { LessonContent } from "@/data/lesson-content";
 import { saveProgress } from "@/lib/progress";
+import { finishLesson } from "@/lib/study";
 
 type Props = {
   href: string;
@@ -24,7 +25,7 @@ export function LessonRoom({ href, lesson, playlist, notes, done }: Props) {
         </div>
         {playlist}
       </div>
-      <LessonPractice wide exercises={lesson.exercises} next={done} onFinish={() => saveProgress(href, { watched: true, solved: true })} />
+      <LessonPractice wide exercises={lesson.exercises} next={done} onFinish={() => finishLesson(href)} />
       {notes}
     </>
   );

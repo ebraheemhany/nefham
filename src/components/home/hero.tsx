@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, type CSSProperties, type PointerEvent } from "react";
-import { SOON } from "@/lib/site";
+import { BOOK } from "@/lib/site";
 import { Render, type RenderName } from "./render";
 
 /** Position in the scene, distance from the camera and rhythm of the float. */
@@ -37,7 +37,7 @@ export function Hero() {
           <a href="#curriculum" className="button button-sun">
             اختر صفّك
           </a>
-          <Link href={SOON} className="button button-glass">
+          <Link href={BOOK} className="button button-glass">
             احجز حصة مع معلّم
           </Link>
         </div>

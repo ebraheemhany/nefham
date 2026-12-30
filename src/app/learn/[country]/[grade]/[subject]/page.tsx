@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import { Render } from "@/components/home/render";
 import { LessonMark } from "@/components/learn/lesson-mark";
+import { RememberGrade } from "@/components/learn/remember-grade";
 import { ResumeLink } from "@/components/learn/resume-link";
 import { SubjectList } from "@/components/learn/subject-list";
+import { hasBank } from "@/data/questions/available";
 import { allCourses, count, findCourse, lessonForms, unitForms, type Unit } from "@/lib/course";
-import { SOON, subjectPath } from "@/lib/site";
+import { bookPath, examPath, subjectPath } from "@/lib/site";
 
 type Props = PageProps<"/learn/[country]/[grade]/[subject]">;
 
@@ -51,7 +53,7 @@ function UnitCard({ unit }: { unit: Unit }) {
             <Link href={lesson.href} data-ready={lesson.content !== null} prefetch={lesson.content ? true : null}>
               <LessonMark href={lesson.href} number={lesson.number} ready={lesson.content !== null} />
               <bdi>{lesson.title}</bdi>
-              {lesson.content && <span className="unit-ready">جاهز</span>}
+              {lesson.content && <span className="unit-ready">فيديو</span>}
             </Link>
           </li>
         ))}
@@ -64,10 +66,13 @@ export default async function SubjectPage({ params }: Props) {
   const course = findCourse(await params);
   if (!course) notFound();
   const { country, grade, subject, terms, units, lessons } = course;
+  const book = bookPath(country.id, grade.slug, subject.id);
+  const tested = hasBank(subject.id, grade.level);
   const ready = lessons.filter((lesson) => lesson.content).map(({ href, title }) => ({ href, title }));
 
   return (
     <main>
+      <RememberGrade country={country.id} grade={grade.slug} />
       <section className="course-hero sky" aria-labelledby="course-title">
         <div className="shell course-hero-grid">
           <div className="course-copy">
@@ -82,13 +87,20 @@ export default async function SubjectPage({ params }: Props) {
             </h1>
             <p className="course-lead">
               {count(units.length, unitForms)} فيها {count(lessons.length, lessonForms)}.{" "}
-              {ready.length > 0
-                ? "الدرس الجاهز عليه علامة تشغيل، والباقي نجهّزه."
-                : "نجهّز فيديوهاتها الآن، وحتى تكتمل يشرح لك المعلّم أي درس منها مباشرة."}
+              {tested
+                ? "كل درس له أسئلة تتدرّب عليها، وفيديوهات الشرح نضيفها درسًا بعد درس."
+                : ready.length > 0
+                  ? "الدرس الجاهز عليه علامة تشغيل، والباقي نجهّزه."
+                  : "نجهّز فيديوهاتها الآن، وحتى تكتمل يشرح لك المعلّم أي درس منها مباشرة."}
             </p>
             <div className="course-actions">
               {ready.length > 0 && <ResumeLink lessons={ready} />}
-              <Link href={SOON} className={`button ${ready.length > 0 ? "button-glass" : "button-sun"}`}>
+              {tested && (
+                <Link prefetch href={examPath(country.id, grade.slug, subject.id)} className={`button ${ready.length > 0 ? "button-glass" : "button-sun"}`}>
+                  اختبر نفسك
+                </Link>
+              )}
+              <Link href={book} className={`button ${ready.length > 0 || tested ? "button-glass" : "button-sun"}`}>
                 احجز حصة
               </Link>
             </div>
@@ -135,7 +147,7 @@ export default async function SubjectPage({ params }: Props) {
           <p>
             معلّم <bdi>{subject.name}</bdi> يشرحه لك في حصة مباشرة، ويبدأ من النقطة التي لم تفهمها.
           </p>
-          <Link href={SOON} className="button button-sun">
+          <Link href={book} className="button button-sun">
             اطلب معلّمًا
           </Link>
         </div>

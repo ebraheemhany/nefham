@@ -1,0 +1,135 @@
+/** Grades 7 to 9. Drawn fresh every time, like the primary bank. */
+import { between, mix, pick, shuffled, type Bank, type Bit, type Question, type Random } from "./types";
+
+const line = (...parts: Bit[]): Bit[] => parts;
+/** The minus sign stays on the left of its number inside Arabic text. */
+const signed = (n: number) => (n < 0 ? `\u2066−${-n}\u2069` : String(n));
+const inBrackets = (n: number) => (n < 0 ? `\u2066(−${-n})\u2069` : String(n));
+const numbers = (random: Random, right: number, wrong: number[], unit = "") => {
+  const show = (n: number) => `${signed(n)}${unit}`;
+  return mix(random, show(right), [...wrong, right + 1, right + 2, right + 3].filter((n) => n !== right && Number.isInteger(n)).map(show));
+};
+const positive = (random: Random, right: number, wrong: number[], unit = "") => numbers(random, right, wrong.filter((n) => n > 0), unit);
+
+function integers(random: Random): Question {
+  const a = between(random, 3, 12);
+  let b = between(random, 2, 14);
+  if (a === b) b += 1;
+  if (random() < 0.5) {
+    const right = b - a;
+    return { prompt: line({ sum: [inBrackets(-a), "+", b, "=", "؟"] }), ...numbers(random, right, [-right, a + b, -(a + b)]), why: `إشارتان مختلفتان: نطرح الأصغر من الأكبر، ونأخذ إشارة الأكبر. الناتج ${signed(right)}.` };
+  }
+  const right = a + b;
+  return { prompt: line({ sum: [a, "−", inBrackets(-b), "=", "؟"] }), ...numbers(random, right, [a - b, b - a, -right]), why: `طرح عدد سالب يساوي جمع معكوسه: ${a} زائد ${b} يساوي ${right}.` };
+}
+function order(random: Random): Question {
+  const a = between(random, 2, 12), b = between(random, 2, 9), c = between(random, 2, 9), right = a + b * c;
+  return { prompt: line({ sum: [a, "+", b, "×", c, "=", "؟"] }), ...positive(random, right, [(a + b) * c, a * b + c, a + b + c]), why: `الضرب قبل الجمع: ${b * c} أولًا، ثم نضيف ${a}.` };
+}
+function powers(random: Random): Question {
+  if (random() < 0.5) {
+    const a = between(random, 4, 13);
+    return { prompt: `ما قيمة \u2066${a}²\u2069؟`, ...positive(random, a * a, [a * 2, a + 2, a * a + a]), why: `نضرب العدد في نفسه مرتين: ${a} في ${a} يساوي ${a * a}، وليس ${a} في 2.` };
+  }
+  const a = between(random, 5, 15);
+  return { prompt: `ما الجذر التربيعي الموجب للعدد ${a * a}؟`, ...positive(random, a, [(a * a) / 2, a + 1, a - 1, a * 2]), why: `لأن ${a} في ${a} يساوي ${a * a}.` };
+}
+function proportion(random: Random): Question {
+  const rate = between(random, 6, 15), a = between(random, 3, 6), b = a + between(random, 1, 4), right = rate * b;
+  return {
+    prompt: `تنتج آلة ${rate * a} قطعة في ${a} ساعات. كم قطعة تنتج في ${b} ساعات بالمعدل نفسه؟`,
+    ...positive(random, right, [rate * a + (b - a), rate * a + b, right + rate]),
+    why: `معدّلها في الساعة ${rate}، وفي ${b} ساعات تنتج ${right}.`,
+  };
+}
+function evaluate(random: Random): Question {
+  if (random() < 0.5) {
+    const a = between(random, 3, 7), b = between(random, 2, 9);
+    return { prompt: `بسّط: ${a}س + ${b}س`, ...mix(random, `${a + b}س`, [`${a + b}س²`, `${a * b}س`, `${a * b}س²`]), why: `حدّان متشابهان: نجمع المعاملين، ${a} و${b}، ويبقى س كما هو.` };
+  }
+  const a = between(random, 2, 7), b = between(random, 1, 9), x = between(random, 2, 8), right = a * x + b;
+  return { prompt: `ما قيمة ${a}س + ${b} عندما س = ${x}؟`, ...positive(random, right, [a + x + b, a * (x + b), a * 10 + x + b]), why: `نضع ${x} مكان س: ${a} في ${x} يساوي ${a * x}، ثم نضيف ${b}.` };
+}
+function equation(random: Random): Question {
+  const a = between(random, 2, 8), x = between(random, 2, 12), b = between(random, 2, 15), c = a * x + b;
+  return { prompt: `حل المعادلة: ${a}س + ${b} = ${c}`, ...positive(random, x, [c - b, x + b, x + 1, x - 1]), why: `نطرح ${b} من الطرفين: ${a}س = ${c - b}، ثم نقسم على ${a}: س = ${x}.` };
+}
+function inequality(random: Random): Question {
+  const a = between(random, 2, 6), x = between(random, 3, 10), b = between(random, 1, 9), c = a * x + b;
+  return { prompt: `ما أكبر عدد صحيح س يجعل ${a}س + ${b} أصغر من ${c}؟`, ...positive(random, x - 1, [x, x + 1, c - b]), why: `عند س = ${x} يتساوى الطرفان، ونحن نريد الأصغر، فأكبر عدد صحيح هو ${x - 1}.` };
+}
+function factor(random: Random): Question {
+  const p = between(random, 2, 6), q = p + between(random, 1, 4);
+  const pair = (m: number, n: number) => `(س + ${m})(س + ${n})`;
+  return { prompt: `حلّل: س² + ${p + q}س + ${p * q}`, ...mix(random, pair(p, q), [pair(1, p * q), pair(p, q + 1), pair(p + 1, q)]), why: `نبحث عن عددين مجموعهما ${p + q} وحاصل ضربهما ${p * q}: هما ${p} و${q}.` };
+}
+function parallel(random: Random): Question {
+  const a = between(random, 8, 16) * 5;
+  const size = a === 90 ? 65 : a;
+  const alternate = random() < 0.5;
+  const right = alternate ? size : 180 - size;
+  return {
+    prompt: `مستقيمان متوازيان يقطعهما ثالث، وإحدى الزوايا الداخلية ${size}°. ما قياس الزاوية الداخلية ${alternate ? "المتبادلة معها" : "التي معها في الجهة نفسها من القاطع"}؟`,
+    ...positive(random, right, [180 - right, 90, right + 10], "°"),
+    why: alternate ? "الزاويتان المتبادلتان داخليًا متساويتان عند توازي المستقيمين." : `مجموع الزاويتين الداخليتين في جهة واحدة 180°، فالباقي ${right}°.`,
+  };
+}
+function congruent(random: Random): Question {
+  const [ab, bc, ca] = shuffled(random, [5, 6, 7, 8, 9]).slice(0, 3);
+  return {
+    prompt: `المثلث أ ب ج يطابق المثلث د هـ و بالترتيب نفسه. أ ب = ${ab} سم، ب ج = ${bc} سم، ج أ = ${ca} سم. ما طول هـ و؟`,
+    ...positive(random, bc, [ab, ca, ab + bc], " سم"),
+    why: `الرأس هـ يقابل ب، والرأس و يقابل ج، فالضلع هـ و يساوي ب ج، أي ${bc} سم.`,
+  };
+}
+function pythagoras(random: Random): Question {
+  const [a, b, c] = pick(random, [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17]] as const);
+  if (random() < 0.5) return { prompt: `مثلث قائم الزاوية، ضلعا القائمة ${a} سم و${b} سم. ما طول الوتر؟`, ...positive(random, c, [a + b, b - a, c + 2], " سم"), why: `مربع الوتر = ${a * a} + ${b * b} = ${c * c}، فالوتر ${c} سم.` };
+  return { prompt: `مثلث قائم الزاوية، وتره ${c} سم وأحد ضلعي القائمة ${a} سم. ما طول الضلع الآخر؟`, ...positive(random, b, [c - a, c + a, b + 1], " سم"), why: `مربع الضلع = ${c * c} ناقص ${a * a}، أي ${b * b}، فالضلع ${b} سم.` };
+}
+function circle(random: Random): Question {
+  const r = pick(random, [7, 14, 21]), around = (2 * 22 * r) / 7, area = (22 * r * r) / 7;
+  const wantArea = random() < 0.5;
+  return {
+    prompt: [`دائرة نصف قطرها ${r} سم. ما ${wantArea ? "مساحتها" : "محيطها"}؟ (ط =`, [22, 7], ")"],
+    ...positive(random, wantArea ? area : around, [wantArea ? around : area, around / 2, (wantArea ? area : around) * 2], wantArea ? " سم²" : " سم"),
+    why: wantArea ? `المساحة = ط × نق²، ونصف القطر في نفسه ${r * r}، فالناتج ${area} سم².` : `المحيط = 2 × ط × نق، أي ${around} سم.`,
+  };
+}
+function average(random: Random): Question {
+  const mean = between(random, 8, 20), d = between(random, 1, 3), e = between(random, 4, 6);
+  const list = shuffled(random, [mean - e, mean - d, mean + 1, mean + d + 1, mean + e - 2]);
+  const sorted = [...list].sort((x, y) => x - y);
+  if (random() < 0.5) return { prompt: `ما المتوسط الحسابي للأعداد: ${list.join("، ")}؟`, ...positive(random, mean, [sorted[2], mean + 2, mean - 1, sorted[4]]), why: `المجموع ${mean * 5}، نقسمه على عددها وهو 5: ${mean}.` };
+  return { prompt: `ما الوسيط للأعداد: ${list.join("، ")}؟`, ...positive(random, sorted[2], [list[2], mean, sorted[1], sorted[3]]), why: `نرتّبها: ${sorted.join("، ")}. العدد في الوسط هو ${sorted[2]}.` };
+}
+function sector(random: Random): Question {
+  const p = pick(random, [10, 20, 25, 30, 40, 50]), right = p * 3.6;
+  return { prompt: `يمثّل قطاع في رسم دائري ${p}% من الطلاب. ما قياس زاويته؟`, ...positive(random, right, [p, 180 - right, right / 2, 360 - right], "°"), why: `الدائرة كلها 360°، و${p}% منها ${right}°.` };
+}
+function chance(random: Random): Question {
+  const red = between(random, 3, 6), blue = red + between(random, 1, 5), all = red + blue;
+  return {
+    prompt: `في كيس ${red} كرات حمراء و${blue} كرات زرقاء. نسحب كرة دون أن ننظر. ما احتمال أن تكون حمراء؟`.replace("و11 كرات زرقاء", "و11 كرة زرقاء"),
+    ...mix(random, [[red, all]], [[[red, blue]], [[blue, all]], [[1, all]]]),
+    why: [`الكرات الحمراء ${red} من أصل ${all}:`, [red, all]],
+  };
+}
+function readTable(random: Random): Question {
+  const days = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء"];
+  const sold = shuffled(random, [12, 15, 18, 21, 24, 27, 30]).slice(0, 4);
+  const high = Math.max(...sold), low = Math.min(...sold), right = high - low;
+  return {
+    prompt: "يبيّن الجدول عدد الكتب المستعارة من المكتبة. ما الفرق بين أكثر يوم وأقل يوم؟",
+    table: [["اليوم", ...days], ["الكتب", ...sold.map(String)]],
+    ...positive(random, right, [high, low, Math.abs(sold[0] - sold[3]), high + low]),
+    why: `الأكثر ${high} والأقل ${low}، والفرق ${right}.`,
+  };
+}
+
+export const mathMiddle: Bank = {
+  "1-1": [integers], "1-2": [order], "1-3": [powers], "1-4": [proportion],
+  "2-1": [evaluate], "2-2": [equation], "2-3": [inequality], "2-4": [factor],
+  "3-1": [parallel], "3-2": [congruent], "3-3": [pythagoras], "3-4": [circle],
+  "4-1": [average], "4-2": [sector], "4-3": [chance], "4-4": [readTable],
+};

@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { countries } from "@/data/curriculum";
-import { navLinks, site, socialLinks, SOON } from "@/lib/site";
+import { DESK, navLinks, site, socialLinks, SOON } from "@/lib/site";
 import { MobileMenu } from "./mobile-menu";
 import { NightScene } from "./night-scene";
+import { Search } from "./search";
 
 function Logo({ className }: { className: string }) {
   return <Image src="/brand/nafham-logo-white.png" alt={site.name} width={290} height={148} unoptimized loading="eager" className={className} />;
@@ -28,8 +29,9 @@ export function SiteHeader() {
           </ul>
         </nav>
         <div className="flex items-center gap-2">
-          <Link href={SOON} className="button button-small button-white">
-            تسجيل الدخول
+          <Search />
+          <Link href={DESK} className="button button-small button-white desk-link">
+            مكتبي
           </Link>
           <MobileMenu />
         </div>
@@ -59,7 +61,7 @@ export function SiteFooter({ compact }: { compact?: boolean }) {
             <section className="drawer drawer-wide">
               <h3 className="font-display">المنصة</h3>
               <ul>
-                {[...navLinks, { href: SOON, label: "تسجيل الدخول" }].map((link) => (
+                {[...navLinks, { href: DESK, label: "مكتبي" }].map((link) => (
                   <li key={link.href}>
                     <Link href={link.href}>{link.label}</Link>
                   </li>

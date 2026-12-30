@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { countries, type Grade, type SubjectArt } from "@/data/curriculum";
-import { subjectPath } from "@/lib/site";
+import { bookPath, subjectPath } from "@/lib/site";
 import { useCurriculum } from "./curriculum-context";
 import { Render } from "./render";
 
@@ -90,9 +90,9 @@ export function Picker() {
           <Link prefetch href={subjectPath(country.id, grade.slug, subject.id)} className="button button-sun">
             شاهد الدروس
           </Link>
-          <a href="#tutor" className="button button-glass">
+          <Link href={bookPath(country.id, grade.slug, subject.id)} className="button button-glass">
             اطلب معلّمًا
-          </a>
+          </Link>
         </div>
       </div>
     </section>

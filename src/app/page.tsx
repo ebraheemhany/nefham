@@ -1,4 +1,5 @@
 import { CurriculumProvider } from "@/components/home/curriculum-context";
+import { ExamBand } from "@/components/home/exam-band";
 import { Hero } from "@/components/home/hero";
 import { LessonDemo } from "@/components/home/lesson-demo";
 import { Picker } from "@/components/home/picker";
@@ -15,6 +16,7 @@ export default function Home() {
         <CurriculumProvider>
           <Picker />
           <LessonDemo />
+          <ExamBand />
           <Tutor />
         </CurriculumProvider>
         <Skills />

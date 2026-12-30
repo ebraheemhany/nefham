@@ -8,11 +8,24 @@ export const site = {
 /** Where links go until the page behind them exists. Search for SOON to find them all. */
 export const SOON = "/soon";
 
+/** The booking page, opened on a lesson when the visitor came from one. */
+export const BOOK = "/book";
+export const bookPath = (country: string, grade: string, subject: string, lesson?: string) =>
+  `${BOOK}?${new URLSearchParams({ country, grade, subject, ...(lesson ? { lesson } : {}) })}`;
+
 export const subjectPath = (country: string, grade: string, subject: string) => `/learn/${country}/${grade}/${subject}`;
+
+/** Without a lesson, the exam covers whatever the student picks there. */
+export const examPath = (country: string, grade: string, subject: string, lesson?: string) =>
+  `${subjectPath(country, grade, subject)}/exam${lesson ? `?lesson=${lesson}` : ""}`;
+
+/** The student's desk: plan, mistakes and report. */
+export const DESK = "/me";
 
 export const navLinks = [
   { href: "/#curriculum", label: "المناهج" },
   { href: "/#lesson", label: "جرّب درسًا" },
+  { href: "/#exams", label: "الاختبارات" },
   { href: "/#tutor", label: "دروس مع معلّم" },
   { href: "/#skills", label: "المهارات" },
   { href: "/#teachers", label: "للمعلّمين" },

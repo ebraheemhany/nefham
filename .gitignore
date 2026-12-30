@@ -30,6 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# booking requests kept during development (names and phone numbers)
+/.data
+
 # env files (can opt-in for committing if needed)
 .env*
 

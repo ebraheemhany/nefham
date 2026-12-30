@@ -6,8 +6,10 @@ import { Render } from "@/components/home/render";
 import { LessonMark } from "@/components/learn/lesson-mark";
 import { LessonNotes } from "@/components/learn/lesson-notes";
 import { LessonRoom } from "@/components/learn/lesson-room";
+import { RememberGrade } from "@/components/learn/remember-grade";
+import { hasBank } from "@/data/questions/available";
 import { allCourses, findCourse, type Lesson } from "@/lib/course";
-import { SOON } from "@/lib/site";
+import { bookPath, examPath } from "@/lib/site";
 
 type Props = PageProps<"/learn/[country]/[grade]/[subject]/[lesson]">;
 
@@ -37,8 +39,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { course, lesson } = found;
   return {
     title: `${lesson.title}: ${course.subject.name}، ${course.grade.name}`,
-    // Nothing to find on the page until the lesson is published.
-    ...(lesson.content ? { description: `شرح ${lesson.title} بالفيديو، وتمارين تحلّها بنفسك، وخلاصة الدرس.` } : { robots: { index: false } }),
+    // Nothing to find on the page until the lesson has a video or questions.
+    ...(lesson.content
+      ? { description: `شرح ${lesson.title} بالفيديو، وتمارين تحلّها بنفسك، وخلاصة الدرس.` }
+      : hasBank(course.subject.id, course.grade.level)
+        ? { description: `أسئلة على درس ${lesson.title}، وكل سؤال معه حلّه.` }
+        : { robots: { index: false } }),
   };
 }
 
@@ -61,7 +67,9 @@ export default async function LessonPage({ params }: Props) {
   const found = await find(params);
   if (!found) notFound();
   const { course, unit, lesson, next } = found;
-  const { subject, grade, path } = course;
+  const { country, subject, grade, path } = course;
+  const book = bookPath(country.id, grade.slug, subject.id, lesson.id);
+  const practise = hasBank(subject.id, grade.level) ? examPath(country.id, grade.slug, subject.id, lesson.id) : null;
   // Beside a player there is room to show what comes after this unit.
   const after = lesson.content ? course.units[unit.number] : undefined;
   const another = course.lessons.find((item) => item.content && item !== lesson);
@@ -96,7 +104,7 @@ export default async function LessonPage({ params }: Props) {
         <Render name="headset" sizes="96px" />
         <p>
           <strong className="font-display">ما زال صعبًا؟</strong>
-          <Link href={SOON} className="text-link">
+          <Link href={book} className="text-link">
             اطلب معلّمًا
           </Link>
         </p>
@@ -106,6 +114,7 @@ export default async function LessonPage({ params }: Props) {
 
   return (
     <main>
+      <RememberGrade country={country.id} grade={grade.slug} />
       <div className="lesson-top sky">
         <div className="shell">
           <Link prefetch href={path} className="back-link">
@@ -137,14 +146,19 @@ export default async function LessonPage({ params }: Props) {
               <Image src={`/islands/${subject.id}.webp`} alt="" width={1280} height={1100} sizes="(min-width: 64rem) 420px, 70vw" preload />
               <div>
                 <h2 id="wait-title" className="font-display">
-                  نجهّز شرح هذا الدرس
+                  {practise ? "تدرّب على هذا الدرس" : "نجهّز شرح هذا الدرس"}
                 </h2>
-                <p>تحتاجه الآن؟ يشرحه لك معلّم في حصة مباشرة.</p>
+                <p>{practise ? "أسئلته جاهزة، وكل سؤال معه حلّه. أما الفيديو فنجهّزه." : "تحتاجه الآن؟ يشرحه لك معلّم في حصة مباشرة."}</p>
                 <div className="course-actions">
-                  <Link href={SOON} className="button button-sun">
+                  {practise && (
+                    <Link prefetch href={practise} className="button button-sun">
+                      ابدأ التدريب
+                    </Link>
+                  )}
+                  <Link href={book} className={`button ${practise ? "button-glass" : "button-sun"}`}>
                     اطلب معلّمًا
                   </Link>
-                  {another && (
+                  {another && !practise && (
                     <Link href={another.href} className="button button-glass">
                       شاهد&nbsp;<bdi>{another.title}</bdi>
                     </Link>
@@ -154,6 +168,16 @@ export default async function LessonPage({ params }: Props) {
             </section>
             {playlist}
           </div>
+        )}
+
+        {practise && lesson.content && (
+          <Link prefetch href={practise} className="more-practice">
+            <Render name="balloon" sizes="96px" />
+            <span>
+              <strong className="font-display">أسئلة أكثر على هذا الدرس</strong>
+              <span>كل سؤال معه حلّه، وما تخطئ فيه نعيده عليك لاحقًا.</span>
+            </span>
+          </Link>
         )}
 
         {next && (

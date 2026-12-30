@@ -20,7 +20,7 @@ export function LessonMark({ href, number, ready }: { href: string; number: numb
       ) : (
         <span aria-hidden>{number}</span>
       )}
-      <span className="sr-only">{{ done: "أتممته: ", half: "شاهدت شرحه: ", ready: "جاهز: ", soon: "قيد الإعداد: " }[state]}</span>
+      <span className="sr-only">{{ done: "أتممته: ", half: "شاهدت شرحه: ", ready: "فيه فيديو: ", soon: "بلا فيديو بعد: " }[state]}</span>
     </span>
   );
 }
