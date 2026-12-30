@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link, useT } from "@/i18n/client";
 import type { CSSProperties } from "react";
 import { countries, type Grade, type SubjectArt } from "@/data/curriculum";
 import { bookPath, subjectPath } from "@/lib/site";
@@ -31,16 +31,17 @@ function byStage(grades: Grade[]) {
 }
 
 export function Picker() {
+  const t = useT();
   const { country, grade, gradeIndex, subject, chooseCountry, chooseGrade, chooseSubject } = useCurriculum();
 
   return (
     <section id="curriculum" className="picker shell" aria-labelledby="picker-title">
       <div className="picker-top">
         <h2 id="picker-title" className="font-display">
-          أين تدرس؟
+          {t("أين تدرس؟")}
         </h2>
         <div role="radiogroup" aria-labelledby="picker-title" className="segmented">
-          {countries.map((item) => (
+          {t.all(countries).map((item) => (
             <label key={item.id}>
               <input type="radio" name="country" className="sr-only" checked={item.id === country.id} onChange={() => chooseCountry(item.id)} />
               {item.label}
@@ -48,14 +49,13 @@ export function Picker() {
           ))}
         </div>
       </div>
-
-      <div role="radiogroup" aria-label="الصف" className="stages">
+      <div role="radiogroup" aria-label={t("الصف")} className="stages">
         {byStage(country.grades).map((stage) => (
-          <div key={stage.label || "intl"} className="stage" style={{ "--n": stage.items.length } as CSSProperties}>
+          <div key={stage.items[0].grade.slug} className="stage" style={{ "--n": stage.items.length } as CSSProperties}>
             {stage.label && <span className="stage-label">{stage.label}</span>}
             <div className="stage-grades">
               {stage.items.map(({ grade: item, index }) => (
-                <label key={item.name} className="grade font-display" data-wide={item.mark.length > 2}>
+                <label key={item.slug} className="grade font-display" data-wide={item.mark.length > 2}>
                   <input type="radio" name="grade" className="sr-only" aria-label={item.name} checked={index === gradeIndex} onChange={() => chooseGrade(index)} />
                   {item.mark}
                 </label>
@@ -64,10 +64,9 @@ export function Picker() {
           </div>
         ))}
       </div>
-
-      <div role="radiogroup" aria-label={`مواد ${grade.name}`} className="subjects">
+      <div role="radiogroup" aria-label={t("مواد {name}", { name: grade.name })} className="subjects">
         {grade.subjects.map((item, i) => (
-          <label key={`${country.id}-${grade.name}-${item.id}`} className="subject" style={{ "--tint": tints[item.id], "--i": i } as CSSProperties}>
+          <label key={`${country.id}-${grade.slug}-${item.id}`} className="subject" style={{ "--tint": tints[item.id], "--i": i } as CSSProperties}>
             <input type="radio" name="subject" className="sr-only" checked={item.id === subject.id} onChange={() => chooseSubject(item.id)} />
             <Render name={item.id} sizes="180px" />
             <span className="font-display" dir="auto">
@@ -76,22 +75,17 @@ export function Picker() {
           </label>
         ))}
       </div>
-
       <div className="choice">
         <div aria-live="polite">
-          <h3 className="font-display">
-            <bdi>{subject.name}</bdi>، {grade.name}
-          </h3>
-          <p>
-            من دروس المادة: <bdi>{subject.sample}</bdi>
-          </p>
+          <h3 className="font-display">{t.rich("{subject}، {place}", { subject: <bdi>{subject.name}</bdi>, place: grade.name })}</h3>
+          <p>{t.rich("من دروس المادة: {sample}", { sample: <bdi>{subject.sample}</bdi> })}</p>
         </div>
         <div className="choice-actions">
           <Link prefetch href={subjectPath(country.id, grade.slug, subject.id)} className="button button-sun">
-            شاهد الدروس
+            {t("شاهد الدروس")}
           </Link>
           <Link href={bookPath(country.id, grade.slug, subject.id)} className="button button-glass">
-            اطلب معلّمًا
+            {t("اطلب معلّمًا")}
           </Link>
         </div>
       </div>

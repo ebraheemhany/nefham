@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { claim, join } from "@/app/admin/actions";
+import { claim, join } from "@/app/[lang]/admin/actions";
 
 /** Becomes the first member on a developer's computer, or joins with a colleague's link. */
 export function ClaimButton({ code }: { code?: string }) {

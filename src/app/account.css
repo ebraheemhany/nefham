@@ -127,6 +127,7 @@
     position: absolute;
     inset: 0.35rem 0.35rem 0.35rem auto;
     min-width: 4.4rem;
+    padding-inline: 0.75rem;
     border-radius: 0.8rem;
     background: #e3f1fb;
     font-weight: 700;
@@ -247,7 +248,7 @@
     margin-bottom: 3rem;
     padding: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 5vw, 4rem);
     border-radius: 2.75rem;
-    background: radial-gradient(34rem 24rem at 88% 60%, rgb(120 218 255 / 0.7), transparent 70%), linear-gradient(240deg, #0a4a9e, #1277d3);
+    background: radial-gradient(34rem 24rem at calc(50% + 38% * var(--way)) 60%, rgb(120 218 255 / 0.7), transparent 70%), linear-gradient(calc(180deg + 60deg * var(--way)), #0a4a9e, #1277d3);
     box-shadow: 0 60px 90px -50px rgb(10 74 158 / 0.8);
   }
 
@@ -310,7 +311,7 @@
     font-size: clamp(1.9rem, 5vw, 2.6rem);
     font-weight: 800;
     letter-spacing: 0.06em;
-    text-align: right;
+    text-align: var(--start);
     user-select: all;
   }
 

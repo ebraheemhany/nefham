@@ -9,7 +9,8 @@ import { englishPrimary } from "./english-primary";
 import { mathMiddle } from "./math-middle";
 import { mathPrimary } from "./math-primary";
 import { sciencePrimary } from "./science-primary";
-import { mix, shuffled, type Bank, type Question, type Random, type Source } from "./types";
+import { arabic, type T } from "@/i18n/t";
+import { mix, shuffled, speakIn, type Bank, type Question, type Random, type Source } from "./types";
 
 export type { Bank, Bit, Line, Question, Source } from "./types";
 
@@ -24,10 +25,12 @@ const banks: Record<BankKey, Bank> = {
 export const bankOf = (subject: SubjectArt, level: Level) =>
   hasBank(subject, level) ? banks[`${subject}.${level}` as BankKey] : null;
 
-function ask(source: Source, random: Random): Question {
-  if (typeof source === "function") return source(random);
-  const [right, ...wrong] = source.options;
-  return { prompt: source.prompt, ...mix(random, right, wrong), why: source.why, ltr: source.ltr };
+/** Questions about the Arabic or the English language have no translation, and stay as they are. */
+function ask(source: Source, random: Random, t: T): Question {
+  if (typeof source === "function") return { ...speakIn(t, () => source(random)), ...(t.lang !== "ar" && { lang: t.lang }) };
+  const { prompt, options, why, ltr } = t.all(source);
+  const [right, ...wrong] = options;
+  return { prompt, ...mix(random, right, wrong), why, ltr, ...(prompt !== source.prompt && t.lang !== "ar" && { lang: t.lang }) };
 }
 
 /** The sample questions named by a lesson, such as "primary.1-3". */
@@ -47,7 +50,7 @@ export function reshuffle(question: Question, random: Random = Math.random): Que
 }
 
 /** Draws questions, taking the lessons in turn so that each gets its share. */
-export function draw(bank: Bank, lessons: string[], count: number, random: Random = Math.random) {
+export function draw(bank: Bank, lessons: string[], count: number, random: Random = Math.random, t: T = arabic) {
   const asked = new Set<string>();
   const drawn: { lesson: string; question: Question }[] = [];
   const queues = shuffled(random, lessons.filter((id) => bank[id]?.length > 0)).map((lesson) => ({ lesson, sources: shuffled(random, bank[lesson]), next: 0 }));
@@ -56,7 +59,7 @@ export function draw(bank: Bank, lessons: string[], count: number, random: Rando
     const before = drawn.length;
     for (const queue of queues) {
       if (drawn.length === count) break;
-      const question = ask(queue.sources[queue.next++ % queue.sources.length], random);
+      const question = ask(queue.sources[queue.next++ % queue.sources.length], random, t);
       const key = JSON.stringify([question.prompt, question.table]);
       if (asked.has(key)) continue;
       asked.add(key);

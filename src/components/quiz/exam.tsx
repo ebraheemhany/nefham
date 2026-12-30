@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import { Link, useT } from "@/i18n/client";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useLayoutEffect, useState } from "react";
 import type { SubjectArt } from "@/data/curriculum";
 import type { Line } from "@/data/questions";
+import { loadWords } from "@/i18n/load";
 import { readLine, type RawQuestion } from "@/lib/course-doc";
 import { bookPath, DESK } from "@/lib/site";
 import { recordRun, type Mode } from "@/lib/study";
@@ -22,6 +23,8 @@ export type ExamCourse = {
   units: { number: number; title: string; lessons: { id: string; title: string; href: string; bank: string | null; own: number; size: number | null }[] }[];
 };
 
+/** Where the translations of the sample questions are. */
+const questionParts: Partial<Record<SubjectArt, "math" | "science">> = { math: "math", science: "science" };
 const COUNTS = [5, 10, 20];
 const modes: { id: Mode; title: string; text: string }[] = [
   { id: "train", title: "تدريب", text: "ترى الحل بعد كل سؤال، وبلا وقت محدّد." },
@@ -36,6 +39,7 @@ function Address({ onRead }: { onRead: (lesson: string | null) => void }) {
 }
 
 export function Exam({ course }: { course: ExamCourse }) {
+  const t = useT();
   const [lesson, setLesson] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("train");
   const [wanted, setWanted] = useState(10);
@@ -76,11 +80,23 @@ export function Exam({ course }: { course: ExamCourse }) {
           item.id,
           [
             ...bankSources(course.subject, item.bank),
-            ...(written[item.id] ?? []).map(({ prompt, options: [right, ...wrong], why, ltr }) => ({ prompt: readLine(prompt), options: [readLine(right), ...wrong.map(readLine)] as [Line, ...Line[]], why: readLine(why), ltr })),
+            ...(written[item.id] ?? []).map(({ prompt, options: [right, ...wrong], why, ltr }) => ({
+              prompt: readLine(prompt),
+              options: [readLine(right), ...wrong.map(readLine)] as [Line, ...Line[]],
+              why: readLine(why),
+              ltr,
+            })),
           ],
         ]),
       );
-      const drawn = draw(bank, chosen.map((item) => item.id), count);
+      const part = questionParts[course.subject];
+      const drawn = draw(
+        bank,
+        chosen.map((item) => item.id),
+        count,
+        Math.random,
+        part ? await loadWords(t.lang, part) : undefined,
+      );
       if (drawn.length === 0) return setTrouble(true);
       const byId = new Map(lessons.map((item) => [item.id, item]));
       setAsked(drawn.map((item) => ({ lesson: byId.get(item.lesson)!.href, title: byId.get(item.lesson)!.title, question: item.question })));
@@ -111,30 +127,28 @@ export function Exam({ course }: { course: ExamCourse }) {
       <Suspense fallback={null}>
         <Address onRead={readLesson} />
       </Suspense>
-
       <div className="climb-copy">
         <Link prefetch href={only ? only.href : course.path} className="back-link">
           <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 5l7 7-7 7" />
           </svg>
-          <span>
-            <bdi>{course.subjectName}</bdi>، {course.gradeName}
-          </span>
+          <span>{t.rich("{subject}، {place}", { subject: <bdi>{course.subjectName}</bdi>, place: course.gradeName })}</span>
         </Link>
-        <h1 className="font-display">{only ? <bdi>{only.title}</bdi> : "اختبر نفسك"}</h1>
-        {!running && !result && <p>{only ? "أسئلة على هذا الدرس وحده. كل إجابة صحيحة ترفع المنطاد." : "اختر الوحدات وعدد الأسئلة. كل إجابة ترفع المنطاد، فإلى أين تصل؟"}</p>}
+        <h1 className="font-display">{only ? <bdi>{only.title}</bdi> : t("اختبر نفسك")}</h1>
+        {!running && !result && (
+          <p>{only ? t("أسئلة على هذا الدرس وحده. كل إجابة صحيحة ترفع المنطاد.") : t("اختر الوحدات وعدد الأسئلة. كل إجابة ترفع المنطاد، فإلى أين تصل؟")}</p>
+        )}
       </div>
-
       {result ? (
         <QuizResult asked={asked} result={result} mode={mode} book={(href) => bookPath(course.country, course.grade, course.subject, href.split("/").pop())}>
           <button type="button" className="button button-blue" onClick={begin}>
-            أسئلة جديدة
+            {t("أسئلة جديدة")}
           </button>
           <Link href={DESK} className="button button-quiet">
-            افتح مكتبي
+            {t("افتح مكتبي")}
           </Link>
           <button type="button" className="text-link" onClick={leave}>
-            غيّر الاختبار
+            {t("غيّر الاختبار")}
           </button>
         </QuizResult>
       ) : running ? (
@@ -148,9 +162,9 @@ export function Exam({ course }: { course: ExamCourse }) {
           }}
         >
           <fieldset>
-            <legend className="font-display">كيف تريد أن تحل؟</legend>
+            <legend className="font-display">{t("كيف تريد أن تحل؟")}</legend>
             <div className="quiz-modes">
-              {modes.map((item) => (
+              {t.all(modes).map((item) => (
                 <label key={item.id}>
                   <input type="radio" name="mode" className="sr-only" checked={mode === item.id} onChange={() => setMode(item.id)} />
                   <strong className="font-display">{item.title}</strong>
@@ -161,14 +175,13 @@ export function Exam({ course }: { course: ExamCourse }) {
             {mode === "exam" && (
               <label className="quiz-check">
                 <input type="checkbox" checked={slow} onChange={(event) => setSlow(event.target.checked)} />
-                أحتاج إلى وقت أطول: دقيقة ونصف لكل سؤال
+                {t("أحتاج إلى وقت أطول: دقيقة ونصف لكل سؤال")}
               </label>
             )}
           </fieldset>
-
           {!only && (
             <fieldset>
-              <legend className="font-display">أي وحدات؟</legend>
+              <legend className="font-display">{t("أي وحدات؟")}</legend>
               <div className="quiz-units">
                 {course.units.map((unit) => (
                   <label key={unit.number} className="quiz-check">
@@ -183,9 +196,8 @@ export function Exam({ course }: { course: ExamCourse }) {
               </div>
             </fieldset>
           )}
-
           <fieldset>
-            <legend className="font-display">كم سؤالًا؟</legend>
+            <legend className="font-display">{t("كم سؤالًا؟")}</legend>
             <div className="quiz-counts">
               {counts.map((item) => (
                 <label key={item}>
@@ -195,14 +207,13 @@ export function Exam({ course }: { course: ExamCourse }) {
               ))}
             </div>
           </fieldset>
-
           <div>
             <button type="submit" className="button button-blue quiz-start" disabled={!only && units.length === 0}>
-              ابدأ
+              {t("ابدأ")}
             </button>
             <p role="alert" className="quiz-trouble">
-              {trouble && "لم نتمكن من تحميل الأسئلة. تأكد من الاتصال ثم اضغط «ابدأ»."}
-              {!only && units.length === 0 && "اختر وحدة واحدة على الأقل."}
+              {trouble && t("لم نتمكن من تحميل الأسئلة. تأكد من الاتصال ثم اضغط «ابدأ».")}
+              {!only && units.length === 0 && t("اختر وحدة واحدة على الأقل.")}
             </p>
           </div>
         </form>

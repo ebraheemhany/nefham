@@ -1,0 +1,93 @@
+/* Joining as a teacher. The sky, the island and the form come from book.css. */
+@layer components {
+  /* Ten subjects: two even rows. */
+  @media (min-width: 40rem) {
+    .teach-subjects {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .teach-subjects label {
+      flex-direction: column;
+      gap: 0.35rem;
+      padding: 0.75rem 0.4rem 0.85rem;
+      font-size: 0.9375rem;
+      text-align: center;
+    }
+
+    .teach-subjects img {
+      width: 3.4rem;
+    }
+  }
+
+  .teach-ask {
+    margin-top: 1.5rem;
+    font-weight: 700;
+  }
+
+  .teach-ask + .needs,
+  .teach-first {
+    margin-top: 0.5rem;
+  }
+
+  .teach-times {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .teach-times label {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    padding: 0.9rem 0.5rem 1rem;
+    border-radius: 1.4rem;
+    background: linear-gradient(#1277d3, #8bdcf9);
+    line-height: 1.5;
+    text-align: center;
+    color: white;
+    cursor: pointer;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s;
+  }
+
+  .teach-times label[data-time="day"] {
+    background: linear-gradient(#0a50ad, #2380d0);
+  }
+
+  .teach-times label[data-time="sunset"] {
+    background: linear-gradient(#2b3f94, #8c4a8f 60%, #a84f63);
+  }
+
+  .teach-times label[data-time="night"] {
+    background: linear-gradient(#050f30, #194189);
+  }
+
+  .teach-times label:hover {
+    transform: translateY(-3px);
+  }
+
+  .teach-times label:has(:checked) {
+    box-shadow: 0 0 0 3px white, 0 0 0 6px #ffc21a, 0 22px 30px -14px rgb(6 26 80 / 0.7);
+  }
+
+  .teach-times img {
+    width: min(70%, 4.25rem);
+    height: auto;
+  }
+
+  .teach-times strong {
+    font-size: 1.1875rem;
+    font-weight: 700;
+  }
+
+  @media (max-width: 33.99rem) {
+    html[dir="ltr"] .teach-times label {
+      padding-inline: 0.2rem;
+      font-size: 0.875rem;
+    }
+
+    html[dir="ltr"] .teach-times strong {
+      font-size: clamp(0.8rem, 3.9vw, 1.1rem);
+      letter-spacing: -0.02em;
+    }
+  }
+}

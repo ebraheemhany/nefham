@@ -1,9 +1,11 @@
 "use client";
 
+import { useT } from "@/i18n/client";
 import { useProgress } from "@/lib/progress";
 
 /** The circle before a lesson: its number, a play sign when it is ready, a tick once it is solved. */
 export function LessonMark({ href, number, ready }: { href: string; number: number; ready: boolean }) {
+  const t = useT();
   const { solved, watched } = useProgress()[href] ?? {};
   const state = solved ? "done" : ready ? (watched ? "half" : "ready") : "soon";
 
@@ -20,7 +22,7 @@ export function LessonMark({ href, number, ready }: { href: string; number: numb
       ) : (
         <span aria-hidden>{number}</span>
       )}
-      <span className="sr-only">{{ done: "أتممته: ", half: "شاهدت شرحه: ", ready: "فيه فيديو: ", soon: "بلا فيديو بعد: " }[state]}</span>
+      <span className="sr-only">{{ done: t("أتممته: "), half: t("شاهدت شرحه: "), ready: t("فيه فيديو: "), soon: t("بلا فيديو بعد: ") }[state]}</span>
     </span>
   );
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { randomInt } from "node:crypto";
 import { countries } from "@/data/curriculum";
+import type { T } from "@/i18n/t";
 import { places } from "@/lib/booking";
 import type { Course } from "@/lib/course";
 import { makeReport, type Report } from "@/lib/report";
@@ -88,7 +89,7 @@ export type Child = {
 const dayIn = (zone: string) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 /** The students this parent follows, each with the same weekly report the student sees. */
-export async function childrenOf(parentId: string): Promise<Child[]> {
+export async function childrenOf(parentId: string, t: T): Promise<Child[]> {
   const { rows } = await (await open()).execute({
     sql: "SELECT user.id, user.name, study.data FROM follow JOIN user ON user.id = follow.student_id LEFT JOIN study ON study.user_id = user.id WHERE follow.parent_id = ? ORDER BY follow.created_at",
     args: [parentId],
@@ -96,15 +97,15 @@ export async function childrenOf(parentId: string): Promise<Child[]> {
   return Promise.all(rows.map(async (row) => {
     const child = { id: String(row.id), name: String(row.name) };
     const study = row.data ? repairDoc(JSON.parse(String(row.data))).study : null;
-    const country = countries.find((item) => item.id === study?.home?.country);
+    const country = t.all(countries).find((item) => item.id === study?.home?.country);
     const grade = country?.grades.find((item) => item.slug === study?.home?.grade);
     if (!study || !country || !grade) return { ...child, grade: null, report: null, waiting: 0 };
     const today = dayIn(places[country.id].zone ?? "UTC");
-    const courses = (await Promise.all(grade.subjects.map((subject) => getCourse({ country: country.id, grade: grade.slug, subject: subject.id })))).filter((course): course is Course => course !== null);
+    const courses = (await Promise.all(grade.subjects.map((subject) => getCourse({ country: country.id, grade: grade.slug, subject: subject.id }, t)))).filter((course): course is Course => course !== null);
     return {
       ...child,
-      grade: { name: country.id === "intl" ? grade.name : `${grade.name}، ${country.label}`, country: country.id, slug: grade.slug },
-      report: makeReport(study, courses, today),
+      grade: { name: country.id === "intl" ? grade.name : t("{grade}، {country}", { grade: grade.name, country: country.label }), country: country.id, slug: grade.slug },
+      report: makeReport(study, courses, today, t),
       waiting: study.mistakes.filter((mistake) => mistake.step < 3 && mistake.due <= today).length,
     };
   }));

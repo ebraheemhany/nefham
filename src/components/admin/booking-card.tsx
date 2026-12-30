@@ -2,14 +2,21 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { removeBooking, saveBooking } from "@/app/admin/actions";
+import { removeBooking, saveBooking } from "@/app/[lang]/admin/actions";
 import { useConfirm } from "@/components/site/confirm";
 import { dayLabel } from "@/lib/dates";
+import { greetings, languageNames } from "./hello";
 import type { BookingState, StoredBooking } from "@/lib/server/bookings";
 
 export const stateNames: Record<BookingState, string> = { new: "جديد", confirmed: "مؤكد", done: "تمّت الحصة", cancelled: "ملغى" };
 const when = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
-const places: Record<string, string> = { "Africa/Cairo": "بتوقيت مصر", "Asia/Riyadh": "بتوقيت السعودية", "Asia/Dubai": "بتوقيت الإمارات", "Asia/Qatar": "بتوقيت قطر", "Asia/Kuwait": "بتوقيت الكويت" };
+const places: Record<string, string> = {
+  "Africa/Cairo": "بتوقيت مصر",
+  "Asia/Riyadh": "بتوقيت السعودية",
+  "Asia/Dubai": "بتوقيت الإمارات",
+  "Asia/Qatar": "بتوقيت قطر",
+  "Asia/Kuwait": "بتوقيت الكويت",
+};
 
 export function BookingCard({ booking }: { booking: StoredBooking }) {
   const router = useRouter();
@@ -21,7 +28,10 @@ export function BookingCard({ booking }: { booking: StoredBooking }) {
   const { ask, confirm } = useConfirm();
   const topic = details.lesson ? `${details.subject}: ${details.lesson}` : details.subject;
   const time = `${dayLabel(details.day)}، ${details.time} ${places[details.timeZone] ?? `(${details.timeZone})`}`;
-  const hello = `أهلًا ${details.student}، معك فريق نفهم. وصلنا طلب حصة ${topic}، يوم ${time}. رقم الطلب ${details.code}.`;
+  const other = details.lang && details.lang !== "ar" ? details.lang : null;
+  const hello = other
+    ? greetings[other](details.student, details.code)
+    : `أهلًا ${details.student}، معك فريق نفهم. وصلنا طلب حصة ${topic}، يوم ${time}. رقم الطلب ${details.code}.`;
 
   const save = (next: BookingState) =>
     start(async () => {
@@ -62,6 +72,12 @@ export function BookingCard({ booking }: { booking: StoredBooking }) {
           <dt>يحتاج إلى</dt>
           <dd>{details.need}</dd>
         </div>
+        {other && (
+          <div>
+            <dt>لغة الموقع عنده</dt>
+            <dd>{languageNames[other]}</dd>
+          </div>
+        )}
         {details.note && (
           <div>
             <dt>كتب الطالب</dt>
@@ -78,7 +94,12 @@ export function BookingCard({ booking }: { booking: StoredBooking }) {
         <textarea rows={2} maxLength={1000} placeholder="اسم المعلّم، أو موعد بديل" value={note} onChange={(event) => setNote(event.target.value)} />
       </label>
       <div className="admin-row">
-        <a href={`https://wa.me/${details.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(hello)}`} target="_blank" rel="noreferrer" className="button button-small button-blue">
+        <a
+          href={`https://wa.me/${details.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(hello)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="button button-small button-blue"
+        >
           كلّمه على واتساب <bdi dir="ltr">{details.whatsapp}</bdi>
         </a>
         {status === "new" && (

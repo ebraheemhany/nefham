@@ -19,6 +19,10 @@ export const subjectPath = (country: string, grade: string, subject: string) => 
 export const examPath = (country: string, grade: string, subject: string, lesson?: string) =>
   `${subjectPath(country, grade, subject)}/exam${lesson ? `?lesson=${lesson}` : ""}`;
 
+/** Life skills. Each finished step is remembered under its address, beside the school lessons. */
+export const SKILLS = { programming: "/skills/programming", languages: "/skills/languages", cv: "/skills/cv" } as const;
+export const TEACH = "/teach";
+
 /** The student's desk: plan, mistakes and report. */
 export const DESK = "/me";
 

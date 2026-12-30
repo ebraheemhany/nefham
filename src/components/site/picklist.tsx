@@ -60,12 +60,14 @@ export function Picklist<T extends string>({ label, quiet, value, groups, onChan
     const below = window.innerHeight - from.bottom - GAP - EDGE;
     const above = from.top - GAP - EDGE;
     const up = sheet.scrollHeight > below && above > below;
-    // Lines up with the button's right edge, and slides back when that would leave the screen.
-    const right = Math.min(Math.max(EDGE, document.documentElement.clientWidth - from.right), document.documentElement.clientWidth - sheet.offsetWidth - EDGE);
+    // Lines up with the side of the button where reading starts, and slides back when that would leave the screen.
+    const screen = document.documentElement.clientWidth;
+    const rtl = getComputedStyle(sheet).direction === "rtl";
+    const start = Math.max(EDGE, Math.min(rtl ? screen - from.right : from.left, screen - sheet.offsetWidth - EDGE));
     setPlace({
       "--room": `${Math.max(180, up ? above : below)}px`,
       "--from": up ? "100%" : "0%",
-      right: Math.max(EDGE, right),
+      [rtl ? "right" : "left"]: start,
       ...(up ? { top: "auto", bottom: window.innerHeight - from.top + GAP } : { top: from.bottom + GAP, bottom: "auto" }),
       minWidth: from.width,
     });
@@ -123,7 +125,8 @@ export function Picklist<T extends string>({ label, quiet, value, groups, onChan
       event.preventDefault();
       const next = towards(current, key);
       // At the end of a row, left and right go on to the next one.
-      const step = key === "ArrowLeft" ? 1 : key === "ArrowRight" ? -1 : 0;
+      const forward = getComputedStyle(current).direction === "rtl" ? "ArrowLeft" : "ArrowRight";
+      const step = key === forward ? 1 : key === "ArrowLeft" || key === "ArrowRight" ? -1 : 0;
       focus(next ?? (step ? all[all.indexOf(current) + step] : undefined));
     } else if (key === "Home" || key === "End") {
       event.preventDefault();
@@ -136,13 +139,17 @@ export function Picklist<T extends string>({ label, quiet, value, groups, onChan
     } else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       const now = Date.now();
-      const text = (now - typed.current.at < 700 ? typed.current.text : "") + key;
+      const text = ((now - typed.current.at < 700 ? typed.current.text : "") + key).toLowerCase();
       typed.current = { text, at: now };
       window.setTimeout(() => {
         if (Date.now() - typed.current.at >= 700) typed.current.text = "";
       }, 750);
       const start = all.indexOf(current) + (text.length === 1 ? 1 : 0);
-      const matches = (option: HTMLElement) => [option.getAttribute("aria-label"), option.textContent].some((name) => name?.trim().replace(/^ال/, "").startsWith(text.replace(/^ال/, "")) || name?.trim().startsWith(text));
+      const matches = (option: HTMLElement) =>
+        [option.getAttribute("aria-label"), option.textContent].some((name) => {
+          const plain = name?.trim().toLowerCase();
+          return plain?.replace(/^ال/, "").startsWith(text.replace(/^ال/, "")) || plain?.startsWith(text);
+        });
       focus([...all.slice(start), ...all.slice(0, start)].find(matches));
     }
   }
@@ -180,7 +187,16 @@ export function Picklist<T extends string>({ label, quiet, value, groups, onChan
         </svg>
       </button>
 
-      <div ref={panel} id={`${id}-panel`} popover="auto" className="pick-panel" data-look={look} data-placed={place !== null} style={place ?? undefined} onToggle={toggled}>
+      <div
+        ref={panel}
+        id={`${id}-panel`}
+        popover="auto"
+        className="pick-panel"
+        data-look={look}
+        data-placed={place !== null}
+        style={place ?? undefined}
+        onToggle={toggled}
+      >
         <p aria-hidden className="pick-title font-display">
           {label}
         </p>

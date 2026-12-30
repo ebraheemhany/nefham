@@ -9,6 +9,8 @@ import { getMigrations } from "better-auth/db/migration";
 import type { Client } from "@libsql/client";
 import { libsqlDialect, openDatabase, upTo } from "./database";
 import { sendMail } from "./mail";
+import { isLang } from "@/i18n/config";
+import { tFor } from "@/i18n/server";
 
 export const roles = ["student", "parent"] as const;
 export type Role = (typeof roles)[number];
@@ -41,12 +43,15 @@ const create = (client: Client, key: string) =>
       // Whoever asked for a new password should be the only one still signed in.
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
+        // The link leads back to the page in the language it was asked from: /de/reset.
+        const from = new URL(url).searchParams.get("callbackURL")?.match(/^\/(\w\w)\//)?.[1];
+        const t = tFor(isLang(from) ? from : "ar");
         // Sent after the answer, so that its timing does not tell who has an account.
         after(() =>
           sendMail({
             to: user.email,
-            subject: "كلمة سر جديدة لحسابك في نفهم",
-            text: `أهلًا ${user.name}،\n\nافتح هذا الرابط خلال ساعة لتختار كلمة سر جديدة:\n${url}\n\nإن لم تطلب ذلك فتجاهل هذه الرسالة، وستبقى كلمة سرك كما هي.`,
+            subject: t("كلمة سر جديدة لحسابك في نفهم"),
+            text: [t("أهلًا {name}،", { name: user.name }), `${t("افتح هذا الرابط خلال ساعة لتختار كلمة سر جديدة:")}\n${url}`, t("إن لم تطلب ذلك فتجاهل هذه الرسالة، وستبقى كلمة سرك كما هي.")].join("\n\n"),
           }).catch((error) => console.error("A password message was not sent", error)),
         );
       },

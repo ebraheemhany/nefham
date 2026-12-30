@@ -18,7 +18,16 @@ export function Climb({ subject, rise, children }: { subject: SubjectArt; rise: 
         <Render name="cloud" sizes="420px" eager className="climb-cloud climb-cloud-1" />
         <Render name="cloud" sizes="560px" eager className="climb-cloud climb-cloud-2" />
         <Render name="cloud" sizes="420px" eager className="climb-cloud climb-cloud-3" />
-        <Image src={`/islands/${subject}.webp`} alt="" width={1280} height={1100} sizes="(min-width: 64rem) 34rem, 14rem" loading="eager" draggable={false} className="climb-island" />
+        <Image
+          src={`/islands/${subject}.webp`}
+          alt=""
+          width={1280}
+          height={1100}
+          sizes="(min-width: 64rem) 34rem, 14rem"
+          loading="eager"
+          draggable={false}
+          className="climb-island"
+        />
         <div className="climb-balloon">
           <Render name="balloon" sizes="(min-width: 64rem) 20rem, 8rem" eager />
         </div>

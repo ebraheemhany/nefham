@@ -1,12 +1,12 @@
 "use client";
 
+import { useT } from "@/i18n/client";
 import Image from "next/image";
 import { countries, type Country, type CountryId } from "@/data/curriculum";
 import { places } from "@/lib/booking";
 import { Picklist, type PickGroup } from "./picklist";
 
 type Tone = { tone?: "glass" | "paper"; quiet?: boolean };
-const nameOf = (country: Country) => (country.id === "intl" ? "منهج دولي" : country.label);
 
 /** Each country by something its students know: the pyramids, Kingdom Tower, Burj Khalifa, the pearl, Kuwait Towers. */
 export function Landmark({ country, sizes }: { country: CountryId; sizes: string }) {
@@ -14,14 +14,22 @@ export function Landmark({ country, sizes }: { country: CountryId; sizes: string
 }
 
 export function CountryPick({ value, onChange, ...tone }: { value: CountryId; onChange: (id: CountryId) => void } & Tone) {
+  const t = useT();
   return (
     <Picklist
       {...tone}
-      label="الدولة"
+      label={t("الدولة")}
       look="places"
       value={value}
       art={<Landmark country={value} sizes="48px" />}
-      groups={[{ id: "all", options: countries.map((item) => ({ value: item.id, label: nameOf(item), art: <Landmark country={item.id} sizes="112px" /> })) }]}
+      groups={[
+        {
+          id: "all",
+          options: t
+            .all(countries)
+            .map((item) => ({ value: item.id, label: item.id === "intl" ? t("منهج دولي") : item.label, art: <Landmark country={item.id} sizes="112px" /> })),
+        },
+      ]}
       onChange={onChange}
     />
   );
@@ -29,6 +37,7 @@ export function CountryPick({ value, onChange, ...tone }: { value: CountryId; on
 
 /** Grades as the numbered tiles of the home page, a row for each stage of school. */
 export function GradePick({ country, value, onChange, ...tone }: { country: Country; value: string; onChange: (slug: string) => void } & Tone) {
+  const t = useT();
   const groups: PickGroup<string>[] = [];
   for (const grade of country.grades) {
     if (grade.stage || groups.length === 0) groups.push({ id: grade.slug, title: grade.stage, options: [] });
@@ -38,7 +47,7 @@ export function GradePick({ country, value, onChange, ...tone }: { country: Coun
   return (
     <Picklist
       {...tone}
-      label={country.id === "intl" ? "الشهادة" : "الصف"}
+      label={country.id === "intl" ? t("الشهادة") : t("الصف")}
       look="tiles"
       value={value}
       art={country.id === "intl" ? undefined : <span className="pick-mark font-display">{mark}</span>}
@@ -48,17 +57,31 @@ export function GradePick({ country, value, onChange, ...tone }: { country: Coun
   );
 }
 
-export function LessonPick({ units, value, onChange }: { units: { title: string; lessons: { id: string; title: string }[] }[]; value: string; onChange: (id: string) => void }) {
+export function LessonPick({
+  units,
+  value,
+  onChange,
+}: {
+  units: { title: string; lessons: { id: string; title: string }[] }[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const t = useT();
   const numeral = (unit: number, sizes: string) => <Image src={`/numerals/${unit}.webp`} alt="" width={320} height={320} sizes={sizes} draggable={false} />;
   return (
     <Picklist
-      label="الدرس"
+      label={t("الدرس")}
       look="rows"
       value={value}
       art={value ? numeral(Number(value.split("-")[0]), "48px") : undefined}
       groups={[
-        { id: "none", options: [{ value: "", label: "لم أحدّد درسًا بعينه" }] },
-        ...units.map((unit, i) => ({ id: `unit-${i + 1}`, title: unit.title, art: numeral(i + 1, "56px"), options: unit.lessons.map((lesson) => ({ value: lesson.id, label: lesson.title })) })),
+        { id: "none", options: [{ value: "", label: t("لم أحدّد درسًا بعينه") }] },
+        ...units.map((unit, i) => ({
+          id: `unit-${i + 1}`,
+          title: unit.title,
+          art: numeral(i + 1, "56px"),
+          options: unit.lessons.map((lesson) => ({ value: lesson.id, label: lesson.title })),
+        })),
       ]}
       onChange={onChange}
     />
@@ -66,26 +89,28 @@ export function LessonPick({ units, value, onChange }: { units: { title: string;
 }
 
 export function CodePick({ value, onChange }: { value: CountryId; onChange: (id: CountryId) => void }) {
+  const t = useT();
   // The mark keeps the plus sign on the left of the number.
   const code = (id: CountryId) => (id === "intl" ? "" : `\u200e${places[id].code}`);
   return (
     <Picklist
       quiet
-      label="رمز الدولة"
+      label={t("رمز الدولة")}
       look="rows"
       value={value}
       art={<Landmark country={value} sizes="48px" />}
       groups={[
         {
           id: "all",
-          options: countries.map((item) => ({
+          options: t.all(countries).map((item) => ({
             value: item.id,
-            label: item.id === "intl" ? "رقم دولي آخر" : `${item.label} ${code(item.id)}`,
-            face: item.id === "intl" ? undefined : (
-              <>
-                {item.label} <b className="pick-code">{code(item.id)}</b>
-              </>
-            ),
+            label: item.id === "intl" ? t("رقم دولي آخر") : `${item.label} ${code(item.id)}`,
+            face:
+              item.id === "intl" ? undefined : (
+                <>
+                  {item.label} <b className="pick-code">{code(item.id)}</b>
+                </>
+              ),
             art: <Landmark country={item.id} sizes="56px" />,
           })),
         },

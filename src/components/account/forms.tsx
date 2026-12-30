@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Link, useGo, useT } from "@/i18n/client";
+import { inLang } from "@/i18n/config";
+import { useSearchParams } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { askAccounts, signedIn, type Account } from "@/lib/account";
 import { DESK, FAMILY } from "@/lib/site";
@@ -21,7 +22,16 @@ export function AccountPage({ island, title, lead, children }: { island: "bag" |
           <h1 className="font-display">{title}</h1>
           <p>{lead}</p>
           <div aria-hidden className="account-island">
-            <Image key={island} src={`/islands/${island}.webp`} alt="" width={1280} height={1100} sizes="(min-width: 64rem) 36rem, 17rem" loading="eager" draggable={false} />
+            <Image
+              key={island}
+              src={`/islands/${island}.webp`}
+              alt=""
+              width={1280}
+              height={1100}
+              sizes="(min-width: 64rem) 36rem, 17rem"
+              loading="eager"
+              draggable={false}
+            />
           </div>
         </div>
         <div className="account-panel">{children}</div>
@@ -57,13 +67,14 @@ function useForm() {
 }
 
 function Send({ busy, message, children }: { busy: boolean; message: string; children: ReactNode }) {
+  const t = useT();
   return (
     <>
       <p role="alert" className="account-error account-message">
-        {message}
+        {t(message)}
       </p>
       <button type="submit" className="button button-blue account-send" aria-disabled={busy}>
-        {busy ? "لحظة…" : children}
+        {busy ? t("لحظة…") : children}
       </button>
     </>
   );
@@ -72,13 +83,14 @@ function Send({ busy, message, children }: { busy: boolean; message: string; chi
 const homeOf = (account: Account) => (account.role === "parent" ? FAMILY : DESK);
 
 export function LoginForm() {
-  const router = useRouter();
+  const t = useT();
+  const go = useGo();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { form, errors, message, busy, submit } = useForm();
 
   return (
-    <AccountPage island="bag" title="أهلًا بعودتك" lead="خطتك ودروسك وأخطاؤك كما تركتها، على أي جهاز.">
+    <AccountPage island="bag" title={t("أهلًا بعودتك")} lead={t("خطتك ودروسك وأخطاؤك كما تركتها، على أي جهاز.")}>
       <form
         ref={form}
         noValidate
@@ -87,24 +99,24 @@ export function LoginForm() {
             const reply = await askAccounts<{ user: Account }>("sign-in/email", { email: email.trim(), password });
             if (!reply.ok) return reply.message;
             await signedIn(reply.data.user);
-            router.push(homeOf(reply.data.user));
+            go(homeOf(reply.data.user));
             return null;
           })
         }
       >
-        <h2 className="font-display">تسجيل الدخول</h2>
-        <Field label="البريد الإلكتروني" type="email" autoComplete="email" inputMode="email" dir="ltr" value={email} onChange={setEmail} error={errors.email} />
-        <Field label="كلمة السر" type="password" autoComplete="current-password" dir="ltr" value={password} onChange={setPassword} error={errors.password} />
+        <h2 className="font-display">{t("تسجيل الدخول")}</h2>
+        <Field label={t("البريد الإلكتروني")} type="email" autoComplete="email" inputMode="email" dir="ltr" value={email} onChange={setEmail} error={errors.email} />
+        <Field label={t("كلمة السر")} type="password" autoComplete="current-password" dir="ltr" value={password} onChange={setPassword} error={errors.password} />
         <Link href="/forgot" className="text-link account-forgot">
-          نسيت كلمة السر؟
+          {t("نسيت كلمة السر؟")}
         </Link>
         <Send busy={busy} message={message}>
-          ادخل
+          {t("ادخل")}
         </Send>
         <p className="account-other">
-          ليس عندك حساب؟{" "}
+          {t("ليس عندك حساب؟")}{" "}
           <Link href="/signup" className="text-link">
-            أنشئ حسابًا
+            {t("أنشئ حسابًا")}
           </Link>
         </p>
       </form>
@@ -112,18 +124,27 @@ export function LoginForm() {
   );
 }
 
-const kinds = [
+const accountKinds = [
   { role: "student", label: "طالب", title: "خذ تقدّمك معك", lead: "حسابك يحمل خطتك ونتائجك وأخطاءك إلى أي جهاز تدخل منه.", name: "اسمك", island: "bag" },
-  { role: "parent", label: "ولي أمر", title: "تابع أبناءك", lead: "ترى أيام مذاكرتهم ونتائجهم والدروس التي تحتاج إلى مراجعة.", name: "اسمك كما يعرفه أبناؤك", island: "home" },
+  {
+    role: "parent",
+    label: "ولي أمر",
+    title: "تابع أبناءك",
+    lead: "ترى أيام مذاكرتهم ونتائجهم والدروس التي تحتاج إلى مراجعة.",
+    name: "اسمك كما يعرفه أبناؤك",
+    island: "home",
+  },
 ] as const;
 
 export function SignupForm() {
-  const router = useRouter();
+  const t = useT();
+  const go = useGo();
   const [role, setRole] = useState<Account["role"]>("student");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { form, errors, message, busy, submit } = useForm();
+  const kinds = t.all(accountKinds);
   const kind = kinds.find((item) => item.role === role) ?? kinds[0];
 
   return (
@@ -136,14 +157,14 @@ export function SignupForm() {
             const reply = await askAccounts<{ user: Account }>("sign-up/email", { name: name.trim(), email: email.trim(), password, role });
             if (!reply.ok) return reply.message;
             await signedIn(reply.data.user);
-            router.push(homeOf(reply.data.user));
+            go(homeOf(reply.data.user));
             return null;
           })
         }
       >
-        <h2 className="font-display">حساب جديد</h2>
+        <h2 className="font-display">{t("حساب جديد")}</h2>
         <fieldset className="account-kinds">
-          <legend>أنا</legend>
+          <legend>{t("أنا")}</legend>
           {kinds.map((item) => (
             <label key={item.role}>
               <input type="radio" name="role" className="sr-only" checked={role === item.role} onChange={() => setRole(item.role)} />
@@ -152,16 +173,26 @@ export function SignupForm() {
           ))}
         </fieldset>
         <Field label={kind.name} autoComplete="name" maxLength={60} value={name} onChange={setName} error={errors.name} />
-        <Field label="البريد الإلكتروني" type="email" autoComplete="email" inputMode="email" dir="ltr" value={email} onChange={setEmail} error={errors.email} />
-        <Field label="كلمة السر" type="password" autoComplete="new-password" dir="ltr" maxLength={128} hint="8 أحرف على الأقل." value={password} onChange={setPassword} error={errors.password} />
+        <Field label={t("البريد الإلكتروني")} type="email" autoComplete="email" inputMode="email" dir="ltr" value={email} onChange={setEmail} error={errors.email} />
+        <Field
+          label={t("كلمة السر")}
+          type="password"
+          autoComplete="new-password"
+          dir="ltr"
+          maxLength={128}
+          hint={t("8 أحرف على الأقل.")}
+          value={password}
+          onChange={setPassword}
+          error={errors.password}
+        />
         <Send busy={busy} message={message}>
-          أنشئ الحساب
+          {t("أنشئ الحساب")}
         </Send>
-        {role === "student" && <p className="account-hint">إن كان عمرك أقل من 18 عامًا، فأنشئ الحساب بعلم ولي أمرك.</p>}
+        {role === "student" && <p className="account-hint">{t("إن كان عمرك أقل من 18 عامًا، فأنشئ الحساب بعلم ولي أمرك.")}</p>}
         <p className="account-other">
-          عندك حساب؟{" "}
+          {t("عندك حساب؟")}{" "}
           <Link href="/login" className="text-link">
-            سجّل الدخول
+            {t("سجّل الدخول")}
           </Link>
         </p>
       </form>
@@ -170,20 +201,23 @@ export function SignupForm() {
 }
 
 export function ForgotForm() {
+  const t = useT();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const { form, errors, message, busy, submit } = useForm();
 
   return (
-    <AccountPage island="bag" title="نسيت كلمة السر؟" lead="اكتب بريدك، ونرسل إليك رابطًا تختار منه كلمة سر جديدة.">
+    <AccountPage island="bag" title={t("نسيت كلمة السر؟")} lead={t("اكتب بريدك، ونرسل إليك رابطًا تختار منه كلمة سر جديدة.")}>
       {sent ? (
         <div role="status">
-          <h2 className="font-display">راجع بريدك</h2>
+          <h2 className="font-display">{t("راجع بريدك")}</h2>
           <p>
-            إن كان للبريد <bdi dir="ltr">{email.trim()}</bdi> حساب عندنا، فستصل إليه رسالة فيها رابط يعمل ساعة واحدة. قد تجدها في مجلد الرسائل غير المرغوب فيها.
+            {t.rich("إن كان للبريد {email} حساب عندنا، فستصل إليه رسالة فيها رابط يعمل ساعة واحدة. قد تجدها في مجلد الرسائل غير المرغوب فيها.", {
+              email: <bdi dir="ltr">{email.trim()}</bdi>,
+            })}
           </p>
           <Link href="/login" className="button button-blue account-send">
-            ارجع إلى تسجيل الدخول
+            {t("ارجع إلى تسجيل الدخول")}
           </Link>
         </div>
       ) : (
@@ -192,20 +226,20 @@ export function ForgotForm() {
           noValidate
           onSubmit={(event) =>
             submit(event, { email: emailProblem(email) }, async () => {
-              const reply = await askAccounts("request-password-reset", { email: email.trim(), redirectTo: "/reset" });
+              const reply = await askAccounts("request-password-reset", { email: email.trim(), redirectTo: inLang(t.lang, "/reset") });
               if (!reply.ok) return reply.message;
               setSent(true);
               return null;
             })
           }
         >
-          <Field label="البريد الإلكتروني" type="email" autoComplete="email" inputMode="email" dir="ltr" value={email} onChange={setEmail} error={errors.email} />
+          <Field label={t("البريد الإلكتروني")} type="email" autoComplete="email" inputMode="email" dir="ltr" value={email} onChange={setEmail} error={errors.email} />
           <Send busy={busy} message={message}>
-            أرسل الرابط
+            {t("أرسل الرابط")}
           </Send>
           <p className="account-other">
             <Link href="/login" className="text-link">
-              ارجع إلى تسجيل الدخول
+              {t("ارجع إلى تسجيل الدخول")}
             </Link>
           </p>
         </form>
@@ -215,6 +249,7 @@ export function ForgotForm() {
 }
 
 export function ResetForm() {
+  const t = useT();
   const token = useSearchParams().get("token");
   const [password, setPassword] = useState("");
   const [done, setDone] = useState(false);
@@ -222,18 +257,18 @@ export function ResetForm() {
 
   return done ? (
     <div role="status">
-      <h2 className="font-display">تغيّرت كلمة السر</h2>
-      <p>سجّل الدخول بكلمة السر الجديدة. خرجنا من حسابك على كل الأجهزة الأخرى.</p>
+      <h2 className="font-display">{t("تغيّرت كلمة السر")}</h2>
+      <p>{t("سجّل الدخول بكلمة السر الجديدة. خرجنا من حسابك على كل الأجهزة الأخرى.")}</p>
       <Link href="/login" className="button button-blue account-send">
-        سجّل الدخول
+        {t("سجّل الدخول")}
       </Link>
     </div>
   ) : !token ? (
     <div>
-      <h2 className="font-display">الرابط لا يعمل</h2>
-      <p>انتهت مدته أو استُعمل من قبل. اطلب رابطًا جديدًا.</p>
+      <h2 className="font-display">{t("الرابط لا يعمل")}</h2>
+      <p>{t("انتهت مدته أو استُعمل من قبل. اطلب رابطًا جديدًا.")}</p>
       <Link href="/forgot" className="button button-blue account-send">
-        اطلب رابطًا جديدًا
+        {t("اطلب رابطًا جديدًا")}
       </Link>
     </div>
   ) : (
@@ -249,9 +284,19 @@ export function ResetForm() {
         })
       }
     >
-      <Field label="كلمة السر الجديدة" type="password" autoComplete="new-password" dir="ltr" maxLength={128} hint="8 أحرف على الأقل." value={password} onChange={setPassword} error={errors.password} />
+      <Field
+        label={t("كلمة السر الجديدة")}
+        type="password"
+        autoComplete="new-password"
+        dir="ltr"
+        maxLength={128}
+        hint={t("8 أحرف على الأقل.")}
+        value={password}
+        onChange={setPassword}
+        error={errors.password}
+      />
       <Send busy={busy} message={message}>
-        احفظ كلمة السر
+        {t("احفظ كلمة السر")}
       </Send>
     </form>
   );

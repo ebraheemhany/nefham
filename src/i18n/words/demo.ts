@@ -1,0 +1,31 @@
+import type { Texts } from "./texts";
+
+/** The lesson on adding fractions. */
+export const demo = {
+  "فيديو يوضح جمع نصف وربع بقطع على طبقين": ["A video showing one half plus one quarter with pieces on two plates", "Une vidéo qui montre un demi plus un quart avec des parts sur deux assiettes", "Ein Video, das ein Halb plus ein Viertel mit Stücken auf zwei Tellern zeigt"],
+  "المسألة": ["The problem", "Le problème", "Die Aufgabe"],
+  "توحيد المقامات": ["Same denominator", "Même dénominateur", "Gleicher Nenner"],
+  "الجمع": ["Adding", "L’addition", "Addieren"],
+  "الناتج": ["The answer", "Le résultat", "Das Ergebnis"],
+  "نصف وربع. كم مجموعهما؟": ["A half and a quarter. How much is that altogether?", "Un demi et un quart. Combien cela fait-il en tout\u202f?", "Ein Halb und ein Viertel. Wie viel ist das zusammen?"],
+  "حجم الجزأين مختلف، فلا نجمع الأعداد مباشرة.": ["The two pieces are different sizes, so we cannot add the numbers yet.", "Les deux parts n’ont pas la même taille\u00a0: on ne peut pas encore additionner.", "Die beiden Stücke sind verschieden groß, also können wir noch nicht addieren."],
+  "نقسم النصف إلى ربعين، فتتساوى الأجزاء.": ["We cut the half into two quarters, so all the pieces match.", "On coupe le demi en deux quarts\u00a0: les parts sont maintenant égales.", "Wir teilen das Halbe in zwei Viertel, dann sind alle Stücke gleich groß."],
+  "الآن كل الأجزاء أرباع، فنضمّها معًا.": ["Now every piece is a quarter, so we put them together.", "Maintenant, toutes les parts sont des quarts\u00a0: on les réunit.", "Jetzt sind alle Stücke Viertel, also legen wir sie zusammen."],
+  "ربعان وربع: ثلاثة أرباع.": ["Two quarters and one quarter: three quarters.", "Deux quarts et un quart\u00a0: trois quarts.", "Zwei Viertel und ein Viertel: drei Viertel."],
+  "نصف زائد ثُمن": ["One half plus one eighth", "Un demi plus un huitième", "Ein Halb plus ein Achtel"],
+  "كم ثُمنًا في النصف؟ ضعها أولًا، ثم أضف ثُمنًا.": ["How many eighths are in a half? Put them down first, then add one eighth.", "Combien de huitièmes dans un demi\u202f? Pose-les d’abord, puis ajoute un huitième.", "Wie viele Achtel sind ein Halb? Lege sie zuerst hin, dann noch ein Achtel dazu."],
+  "النصف أربعة أثمان، ومعه ثُمن: خمسة أثمان.": ["A half is four eighths, plus one eighth: five eighths.", "Un demi, c’est quatre huitièmes, plus un huitième\u00a0: cinq huitièmes.", "Ein Halb sind vier Achtel, plus ein Achtel: fünf Achtel."],
+  "ربع زائد ثُمن": ["One quarter plus one eighth", "Un quart plus un huitième", "Ein Viertel plus ein Achtel"],
+  "كم ثُمنًا في الربع؟ ضعها أولًا، ثم أضف ثُمنًا.": ["How many eighths are in a quarter? Put them down first, then add one eighth.", "Combien de huitièmes dans un quart\u202f? Pose-les d’abord, puis ajoute un huitième.", "Wie viele Achtel sind ein Viertel? Lege sie zuerst hin, dann noch ein Achtel dazu."],
+  "الربع ثُمنان، ومعهما ثُمن: ثلاثة أثمان.": ["A quarter is two eighths, plus one eighth: three eighths.", "Un quart, c’est deux huitièmes, plus un huitième\u00a0: trois huitièmes.", "Ein Viertel sind zwei Achtel, plus ein Achtel: drei Achtel."],
+  "ثلاثة أرباع زائد ثُمن": ["Three quarters plus one eighth", "Trois quarts plus un huitième", "Drei Viertel plus ein Achtel"],
+  "في كل ربع ثُمنان. كم ثُمنًا في ثلاثة أرباع؟": ["Each quarter is two eighths. How many eighths are in three quarters?", "Chaque quart vaut deux huitièmes. Combien de huitièmes dans trois quarts\u202f?", "Jedes Viertel sind zwei Achtel. Wie viele Achtel sind drei Viertel?"],
+  "ثلاثة أرباع هي ستة أثمان، ومعها ثُمن: سبعة أثمان.": ["Three quarters are six eighths, plus one eighth: seven eighths.", "Trois quarts, c’est six huitièmes, plus un huitième\u00a0: sept huitièmes.", "Drei Viertel sind sechs Achtel, plus ein Achtel: sieben Achtel."],
+  "انظر إلى المقامين. مختلفان؟ لا تجمع بعد.": ["Look at the denominators. Different? Don’t add yet.", "Regarde les dénominateurs. Différents\u202f? N’additionne pas encore.", "Schau auf die Nenner. Verschieden? Dann noch nicht addieren."],
+  "نصف زائد ربع": ["One half plus one quarter", "Un demi plus un quart", "Ein Halb plus ein Viertel"],
+  "وحّد المقامين: النصف يساوي ربعين.": ["Make the denominators the same: a half is two quarters.", "Mets au même dénominateur\u00a0: un demi vaut deux quarts.", "Mach die Nenner gleich: Ein Halb sind zwei Viertel."],
+  "ربعان زائد ربع": ["Two quarters plus one quarter", "Deux quarts plus un quart", "Zwei Viertel plus ein Viertel"],
+  "اجمع البسطين، واترك المقام كما هو.": ["Add the numerators and leave the denominator as it is.", "Additionne les numérateurs et garde le dénominateur.", "Addiere die Zähler und lass den Nenner, wie er ist."],
+  "ربعان زائد ربع يساوي ثلاثة أرباع": ["Two quarters plus one quarter equals three quarters", "Deux quarts plus un quart égale trois quarts", "Zwei Viertel plus ein Viertel gleich drei Viertel"],
+  "المقام لا يُجمع أبدًا": ["Never add the denominators", "On n’additionne jamais les dénominateurs", "Nenner werden nie addiert"],
+} satisfies Texts;

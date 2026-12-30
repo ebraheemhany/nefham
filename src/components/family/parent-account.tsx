@@ -1,12 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useGo, useT } from "@/i18n/client";
 import { useState, useTransition } from "react";
 import { Field } from "@/components/account/field";
 import { deleteAccount, signOut } from "@/lib/account";
 
 export function ParentAccount({ name, email }: { name: string; email: string }) {
-  const router = useRouter();
+  const t = useT();
+  const go = useGo();
   const [message, setMessage] = useState("");
   const [asking, setAsking] = useState(false);
   const [password, setPassword] = useState("");
@@ -14,12 +15,12 @@ export function ParentAccount({ name, email }: { name: string; email: string }) 
   const leave = (work: () => Promise<string | null>) =>
     start(async () => {
       const problem = await work();
-      if (problem) setMessage(problem);
-      else router.push("/");
+      if (problem) setMessage(t(problem));
+      else go("/");
     });
 
   return (
-    <section className="parent-account" aria-label="حسابك">
+    <section className="parent-account" aria-label={t("حسابك")}>
       <p>
         <strong>
           <bdi>{name}</bdi>
@@ -29,10 +30,10 @@ export function ParentAccount({ name, email }: { name: string; email: string }) 
       </p>
       <div className="account-actions">
         <button type="button" className="button button-quiet" disabled={busy} onClick={() => leave(signOut)}>
-          اخرج من الحساب
+          {t("اخرج من الحساب")}
         </button>
         <button type="button" className="text-link" aria-expanded={asking} onClick={() => setAsking(!asking)}>
-          احذف الحساب
+          {t("احذف الحساب")}
         </button>
       </div>
       {asking && (
@@ -40,14 +41,14 @@ export function ParentAccount({ name, email }: { name: string; email: string }) 
           className="account-delete"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!password) return setMessage("اكتب كلمة السر لنتأكد أنك صاحب الحساب.");
+            if (!password) return setMessage(t("اكتب كلمة السر لنتأكد أنك صاحب الحساب."));
             leave(() => deleteAccount(password));
           }}
         >
-          <p>يُحذف حسابك وتتوقف متابعتك لأبنائك. حساباتهم تبقى كما هي.</p>
-          <Field label="كلمة السر" type="password" autoComplete="current-password" dir="ltr" value={password} onChange={setPassword} />
+          <p>{t("يُحذف حسابك وتتوقف متابعتك لأبنائك. حساباتهم تبقى كما هي.")}</p>
+          <Field label={t("كلمة السر")} type="password" autoComplete="current-password" dir="ltr" value={password} onChange={setPassword} />
           <button type="submit" className="button button-danger" disabled={busy}>
-            احذف حسابي نهائيًا
+            {t("احذف حسابي نهائيًا")}
           </button>
         </form>
       )}

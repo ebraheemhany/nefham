@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { importQuestions, publishAllQuestions, removeQuestion, reviewSamples, saveLesson, saveQuestion } from "@/app/admin/actions";
+import { importQuestions, publishAllQuestions, removeQuestion, reviewSamples, saveLesson, saveQuestion } from "@/app/[lang]/admin/actions";
 import { QuizLine } from "@/components/quiz/line";
 import { useConfirm } from "@/components/site/confirm";
 import { count, questionForms, type CourseParams } from "@/lib/course";
@@ -24,7 +24,13 @@ const EMPTY: RawQuestion = { prompt: "", options: ["", "", "", ""], why: "", ltr
 const OFFLINE = "لا يوجد اتصال. لم يُحفظ شيء، وما كتبته ما زال هنا.";
 
 export function LessonEditor({ params, lesson, version: opened, published, href, sample, questions: found }: Props) {
-  const [form, setForm] = useState({ title: lesson.title, youtube: lesson.youtube ? `https://youtu.be/${lesson.youtube}` : "", notes: lesson.notes, bank: lesson.bank, content: lesson.content });
+  const [form, setForm] = useState({
+    title: lesson.title,
+    youtube: lesson.youtube ? `https://youtu.be/${lesson.youtube}` : "",
+    notes: lesson.notes,
+    bank: lesson.bank,
+    content: lesson.content,
+  });
   const [version, setVersion] = useState(opened);
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
@@ -48,7 +54,10 @@ export function LessonEditor({ params, lesson, version: opened, published, href,
     setMessage(null);
   };
   async function store(next: typeof form) {
-    const reply = await saveLesson(params, lesson.key, { ...next, youtube: next.youtube.trim() || null }, version).catch(() => ({ ok: false as const, message: OFFLINE }));
+    const reply = await saveLesson(params, lesson.key, { ...next, youtube: next.youtube.trim() || null }, version).catch(() => ({
+      ok: false as const,
+      message: OFFLINE,
+    }));
     if (!reply.ok) return setMessage({ text: reply.message, bad: true });
     setVersion(reply.version);
     setDirty(false);
@@ -103,7 +112,14 @@ export function LessonEditor({ params, lesson, version: opened, published, href,
           <div className="edit-video">
             <label>
               <span>رابط الفيديو على يوتيوب</span>
-              <input dir="ltr" inputMode="url" placeholder="https://youtu.be/…" value={form.youtube} aria-invalid={Boolean(form.youtube.trim()) && !video} onChange={(event) => change({ youtube: event.target.value })} />
+              <input
+                dir="ltr"
+                inputMode="url"
+                placeholder="https://youtu.be/…"
+                value={form.youtube}
+                aria-invalid={Boolean(form.youtube.trim()) && !video}
+                onChange={(event) => change({ youtube: event.target.value })}
+              />
               {form.youtube.trim() && !video && <span className="admin-error">هذا ليس رابط فيديو على يوتيوب.</span>}
             </label>
             {video && (
@@ -150,24 +166,43 @@ export function LessonEditor({ params, lesson, version: opened, published, href,
               <span>
                 <strong>استعمل الأسئلة التجريبية</strong>
                 <span>
-                  عن «{sample.about}». {sample.generated ? "يولّدها الموقع بأرقام جديدة كل مرة، ويحسب إجاباتها." : `عددها ${count(sample.written, questionForms)}، ولم يراجعها معلّم بعد.`}
+                  عن «{sample.about}».{" "}
+                  {sample.generated ? "يولّدها الموقع بأرقام جديدة كل مرة، ويحسب إجاباتها." : `عددها ${count(sample.written, questionForms)}، ولم يراجعها معلّم بعد.`}
                 </span>
               </span>
             </label>
             {sample.written > 0 && form.bank !== null && (
-              <button type="button" className="text-link" disabled={busy} onClick={() => ask(() => reviewSamples(params, lesson.key, sample.name), "نُسخت مسودات. صحّحها، ثم انشرها وأوقف التجريبية.")}>
+              <button
+                type="button"
+                className="text-link"
+                disabled={busy}
+                onClick={() => ask(() => reviewSamples(params, lesson.key, sample.name), "نُسخت مسودات. صحّحها، ثم انشرها وأوقف التجريبية.")}
+              >
                 انسخها إلى أسئلتك لتراجعها
               </button>
             )}
           </div>
         )}
 
-        {editing === "new" && <QuestionForm start={EMPTY} live busy={busy} onCancel={() => setEditing(null)} onSave={async (raw, live) => (await ask(() => saveQuestion(params, lesson.key, null, raw, live))) && setEditing(null)} />}
+        {editing === "new" && (
+          <QuestionForm
+            start={EMPTY}
+            live
+            busy={busy}
+            onCancel={() => setEditing(null)}
+            onSave={async (raw, live) => (await ask(() => saveQuestion(params, lesson.key, null, raw, live))) && setEditing(null)}
+          />
+        )}
 
         {drafts > 0 && (
           <div className="admin-row admin-drafts">
             <p>{count(drafts, questionForms)} لا يراها الطلاب بعد.</p>
-            <button type="button" className="button button-small button-sun" disabled={busy} onClick={() => ask(() => publishAllQuestions(params, lesson.key), "نُشرت كل أسئلتك.")}>
+            <button
+              type="button"
+              className="button button-small button-sun"
+              disabled={busy}
+              onClick={() => ask(() => publishAllQuestions(params, lesson.key), "نُشرت كل أسئلتك.")}
+            >
               انشرها كلها
             </button>
           </div>
@@ -180,7 +215,13 @@ export function LessonEditor({ params, lesson, version: opened, published, href,
             {questions.map((item, i) =>
               editing === item.id ? (
                 <li key={item.id}>
-                  <QuestionForm start={item.question} live={item.live} busy={busy} onCancel={() => setEditing(null)} onSave={async (raw, live) => (await ask(() => saveQuestion(params, lesson.key, item.id, raw, live))) && setEditing(null)} />
+                  <QuestionForm
+                    start={item.question}
+                    live={item.live}
+                    busy={busy}
+                    onCancel={() => setEditing(null)}
+                    onSave={async (raw, live) => (await ask(() => saveQuestion(params, lesson.key, item.id, raw, live))) && setEditing(null)}
+                  />
                 </li>
               ) : (
                 <li key={item.id} className="admin-card question" data-live={item.live}>
@@ -188,14 +229,24 @@ export function LessonEditor({ params, lesson, version: opened, published, href,
                   <div className="admin-row">
                     <span className="question-state">{item.live ? "منشور" : "مسودة"}</span>
                     {!item.live && (
-                      <button type="button" className="button button-small button-quiet" disabled={busy} onClick={() => ask(() => saveQuestion(params, lesson.key, item.id, item.question, true))}>
+                      <button
+                        type="button"
+                        className="button button-small button-quiet"
+                        disabled={busy}
+                        onClick={() => ask(() => saveQuestion(params, lesson.key, item.id, item.question, true))}
+                      >
                         انشره
                       </button>
                     )}
                     <button type="button" className="text-link" onClick={() => setEditing(item.id)}>
                       عدّل<span className="sr-only"> السؤال {i + 1}</span>
                     </button>
-                    <button type="button" className="text-link" disabled={busy} onClick={async () => (await sure("يُحذف السؤال نهائيًا. هل تحذفه؟", "احذف السؤال")) && ask(() => removeQuestion(params, lesson.key, item.id))}>
+                    <button
+                      type="button"
+                      className="text-link"
+                      disabled={busy}
+                      onClick={async () => (await sure("يُحذف السؤال نهائيًا. هل تحذفه؟", "احذف السؤال")) && ask(() => removeQuestion(params, lesson.key, item.id))}
+                    >
                       احذف<span className="sr-only"> السؤال {i + 1}</span>
                     </button>
                   </div>
@@ -234,7 +285,19 @@ function QuestionView({ question }: { question: RawQuestion }) {
   );
 }
 
-function QuestionForm({ start, live, busy, onSave, onCancel }: { start: RawQuestion; live: boolean; busy: boolean; onSave: (raw: RawQuestion, live: boolean) => void; onCancel: () => void }) {
+function QuestionForm({
+  start,
+  live,
+  busy,
+  onSave,
+  onCancel,
+}: {
+  start: RawQuestion;
+  live: boolean;
+  busy: boolean;
+  onSave: (raw: RawQuestion, live: boolean) => void;
+  onCancel: () => void;
+}) {
   const [raw, setRaw] = useState<RawQuestion>({ ...start, options: [...start.options, "", "", "", ""].slice(0, Math.max(4, start.options.length)) });
   const [problem, setProblem] = useState("");
   const prompt = useRef<HTMLTextAreaElement>(null);
@@ -276,7 +339,15 @@ function QuestionForm({ start, live, busy, onSave, onCancel }: { start: RawQuest
       <div>
         <label>
           <span>السؤال</span>
-          <textarea ref={prompt} rows={3} dir="auto" maxLength={LIMITS.question} value={raw.prompt} onFocus={focus} onChange={(event) => setRaw({ ...raw, prompt: event.target.value })} />
+          <textarea
+            ref={prompt}
+            rows={3}
+            dir="auto"
+            maxLength={LIMITS.question}
+            value={raw.prompt}
+            onFocus={focus}
+            onChange={(event) => setRaw({ ...raw, prompt: event.target.value })}
+          />
         </label>
         <div className="admin-row question-tools">
           <button type="button" className="button button-small button-quiet" onClick={() => insert("{1/2}", 1, 2)}>
@@ -296,7 +367,13 @@ function QuestionForm({ start, live, busy, onSave, onCancel }: { start: RawQuest
           {raw.options.map((option, i) => (
             <label key={i} data-right={i === 0}>
               <span>{i === 0 ? "الصحيحة" : `خاطئة ${i}`}</span>
-              <input dir="auto" maxLength={LIMITS.question} value={option} onFocus={focus} onChange={(event) => setRaw({ ...raw, options: raw.options.map((item, k) => (k === i ? event.target.value : item)) })} />
+              <input
+                dir="auto"
+                maxLength={LIMITS.question}
+                value={option}
+                onFocus={focus}
+                onChange={(event) => setRaw({ ...raw, options: raw.options.map((item, k) => (k === i ? event.target.value : item)) })}
+              />
             </label>
           ))}
         </fieldset>
@@ -340,7 +417,8 @@ function PasteQuestions({ busy, onAdd }: { busy: boolean; onAdd: (raws: RawQuest
       <textarea rows={6} aria-label="الأسئلة" value={text} onChange={(event) => setText(event.target.value)} />
       {text.trim() && (
         <p role="status">
-          {questions.length > 0 ? `وجدنا ${count(questions.length, questionForms)}.` : "لم نجد سؤالًا مكتملًا."} {bad.length > 0 && `صفوف ناقصة لن تُضاف: ${bad.slice(0, 12).join("، ")}${bad.length > 12 ? "، وغيرها" : ""}.`}
+          {questions.length > 0 ? `وجدنا ${count(questions.length, questionForms)}.` : "لم نجد سؤالًا مكتملًا."}{" "}
+          {bad.length > 0 && `صفوف ناقصة لن تُضاف: ${bad.slice(0, 12).join("، ")}${bad.length > 12 ? "، وغيرها" : ""}.`}
         </p>
       )}
       {questions.length > 0 && (

@@ -2,9 +2,10 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { SubjectArt } from "@/data/curriculum";
 import { bankSources, sizeOf } from "@/data/questions";
-import { courseKey, findCourse, type CourseParams, type Lesson } from "@/lib/course";
+import { courseKey, findCourse, findPlace, type CourseParams, type Lesson } from "@/lib/course";
 import { repairCourse, repairQuestion, type Published, type RawQuestion } from "@/lib/course-doc";
 import { openDatabase } from "./database";
+import type { T } from "@/i18n/t";
 
 /**
  * What the team has published, as the pages read it. Every answer is cached until the control panel
@@ -62,7 +63,8 @@ export async function publishedOutlines(country: string, grade: string | null): 
   return courses;
 }
 
-export const getCourse = async (params: CourseParams) => findCourse(params, findCourse(params) ? await publishedCourse(courseKey(params)) : null);
+/** In Arabic, unless given the language of the page. */
+export const getCourse = async (params: CourseParams, t?: T) => findCourse(params, findPlace(params) ? await publishedCourse(courseKey(params)) : null, t);
 
 /** How many different questions a lesson can ask: null when they never run out, 0 when there are none. */
 export function questionCount(lesson: Lesson, subject: SubjectArt) {

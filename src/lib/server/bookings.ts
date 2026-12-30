@@ -1,4 +1,5 @@
 import "server-only";
+import type { Lang } from "@/i18n/config";
 import { openDatabase } from "./database";
 
 /** Everything the team needs to call the family back, in words rather than ids. */
@@ -16,6 +17,8 @@ export type BookingDetails = {
   day: string;
   time: string;
   timeZone: string;
+  /** The language they had the site in, when it was not Arabic. */
+  lang?: Lang;
 };
 
 export const bookingStates = ["new", "confirmed", "done", "cancelled"] as const;

@@ -1,5 +1,6 @@
 /** What a tutoring request holds, and the rules it must meet. Used by the form and again by the server. */
 import { countries, type CountryId, type SubjectArt } from "@/data/curriculum";
+import type { Lang } from "@/i18n/config";
 
 export const needs = [
   { id: "explain", label: "شرح الدرس من البداية" },
@@ -15,7 +16,13 @@ export const LAST_HOUR = 21;
 export const DAYS_AHEAD = 14;
 export const NOTE_LIMIT = 500;
 
-export const hourLabel = (hour: number) => `${hour - 12}:00 ${hour < 15 ? "ظهرًا" : hour < 18 ? "عصرًا" : "مساءً"}`;
+const hours: Record<Lang, (hour: number) => string> = {
+  ar: (hour) => `${hour - 12}:00 ${hour < 15 ? "ظهرًا" : hour < 18 ? "عصرًا" : "مساءً"}`,
+  en: (hour) => `${hour - 12}:00 pm`,
+  fr: (hour) => `${hour} h`,
+  de: (hour) => `${hour}:00 Uhr`,
+};
+export const hourLabel = (hour: number, lang: Lang = "ar") => hours[lang](hour);
 
 /** Each country's clock, and the shape of its mobile numbers after the country code. */
 export const places: Record<CountryId, { zone: string | null; clock: string; code: string; digits: RegExp; hint: string }> = {
@@ -70,7 +77,7 @@ function dayIsOpen(day: string, now: number) {
   return time > now - DAY && time < now + (DAYS_AHEAD + 2) * DAY;
 }
 
-/** Problems a visitor can fix, worded for them. */
+/** Problems a visitor can fix, worded for them in Arabic. Show them with t(). */
 export function bookingErrors(request: BookingRequest, now: number): BookingErrors {
   const errors: BookingErrors = {};
   if (!request.day) errors.day = "اختر يوم الحصة.";
@@ -80,7 +87,7 @@ export function bookingErrors(request: BookingRequest, now: number): BookingErro
   else if (name.length > 60) errors.name = "الاسم أطول من 60 حرفًا.";
   if (!request.phone.trim()) errors.phone = "اكتب رقم واتساب لنؤكد لك الموعد.";
   else if (!places[request.phoneCountry].digits.test(phoneDigits(request.phone, request.phoneCountry))) errors.phone = places[request.phoneCountry].hint;
-  if (request.note.length > NOTE_LIMIT) errors.note = `اختصر الملاحظة إلى ${NOTE_LIMIT} حرف.`;
+  if (request.note.length > NOTE_LIMIT) errors.note = "اختصر الملاحظة إلى 500 حرف.";
   return errors;
 }
 

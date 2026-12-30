@@ -7,7 +7,13 @@ import { ClaimButton } from "./claim-button";
 /** Shows a page of the panel to the team, and to anyone else the way in. `page` runs only for the team. */
 export function Gate({ page }: { page: (user: User) => Promise<ReactNode> }) {
   return (
-    <Suspense fallback={<div className="admin-card admin-wait" role="status"><span className="sr-only">نحمّل الصفحة</span></div>}>
+    <Suspense
+      fallback={
+        <div className="admin-card admin-wait" role="status">
+          <span className="sr-only">نحمّل الصفحة</span>
+        </div>
+      }
+    >
       <Inside page={page} />
     </Suspense>
   );

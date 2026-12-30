@@ -1,14 +1,8 @@
 "use client";
 
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
-import {
-  countries,
-  type Country,
-  type CountryId,
-  type Grade,
-  type Subject,
-  type SubjectArt,
-} from "@/data/curriculum";
+import { countries, type Country, type CountryId, type Grade, type Subject, type SubjectArt } from "@/data/curriculum";
+import { useT } from "@/i18n/client";
 
 type CurriculumState = {
   country: Country;
@@ -49,15 +43,13 @@ export function CurriculumProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const country = countries.find((c) => c.id === countryId) ?? countries[0];
+  const known = useT().all(countries);
+  const country = known.find((c) => c.id === countryId) ?? known[0];
   // International has two programmes instead of twelve grades.
   const gradeIndex = index < country.grades.length ? index : 0;
   const grade = country.grades[gradeIndex];
   // Keep the chosen subject when the new grade teaches it.
-  const subject =
-    grade.subjects.find((s) => s.id === subjectId) ??
-    grade.subjects.find((s) => s.id === "math") ??
-    grade.subjects[0];
+  const subject = grade.subjects.find((s) => s.id === subjectId) ?? grade.subjects.find((s) => s.id === "math") ?? grade.subjects[0];
 
   return (
     <CurriculumContext

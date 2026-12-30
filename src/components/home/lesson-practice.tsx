@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { Link, useT } from "@/i18n/client";
 import { useState, type CSSProperties } from "react";
 import type { Exercise } from "@/data/lesson-content";
 import { discSlices } from "./disc-slices";
@@ -21,6 +21,7 @@ type Props = {
 };
 
 export function LessonPractice({ exercises, next, wide, onFinish }: Props) {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [filled, setFilled] = useState(empty);
   const [state, setState] = useState<"idle" | "wrong" | "right">("idle");
@@ -59,13 +60,13 @@ export function LessonPractice({ exercises, next, wide, onFinish }: Props) {
     return (
       <div id="practice" className="practice practice-done" data-wide={wide} role="status">
         <Render name="medal" sizes="240px" />
-        <h3 className="font-display">فهمت الدرس</h3>
-        <p>حللت كل التمارين. {next.text}</p>
+        <h3 className="font-display">{t("فهمت الدرس")}</h3>
+        <p>{t("حللت كل التمارين. {text}", { text: next.text })}</p>
         <Link href={next.href} className="button button-blue">
           {next.label}
         </Link>
         <button type="button" className="text-link" onClick={restart}>
-          أعد التمارين
+          {t("أعد التمارين")}
         </button>
       </div>
     );
@@ -74,17 +75,14 @@ export function LessonPractice({ exercises, next, wide, onFinish }: Props) {
   return (
     <div id="practice" className="practice" data-wide={wide}>
       <div className="practice-top">
-        <h3 className="font-display">أكمل الناتج</h3>
-        <p>
-          التمرين {index + 1} من {exercises.length}
-        </p>
+        <h3 className="font-display">{t("أكمل الناتج")}</h3>
+        <p>{t("التمرين {index} من {exercises}", { index: index + 1, exercises: exercises.length })}</p>
         <span aria-hidden className="practice-steps">
           {exercises.map((item, i) => (
             <i key={item.spoken} data-on={i < index || (i === index && right)} />
           ))}
         </span>
       </div>
-
       <p className="equation font-display">
         <span className="sr-only">{exercise.spoken}</span>
         <span aria-hidden>
@@ -93,12 +91,11 @@ export function LessonPractice({ exercises, next, wide, onFinish }: Props) {
           <Fraction top={exercise.second[0]} bottom={exercise.second[1]} />
           <b>=</b>
           <span className="equation-answer" data-state={state}>
-            <Fraction top={count || "؟"} bottom={SLICES} />
+            <Fraction top={count || t("؟")} bottom={SLICES} />
           </span>
         </span>
       </p>
-
-      <div className="disc" role="group" aria-label={`قرص من ${SLICES} قطع، الموجود عليه ${count}`} data-state={state}>
+      <div className="disc" role="group" aria-label={t("قرص من {SLICES} قطع، الموجود عليه {count}", { SLICES, count })} data-state={state}>
         <Image src="/lesson/disc.webp" alt="" width={960} height={826} sizes="(min-width: 64rem) 420px, 90vw" draggable={false} />
         {discSlices.map(({ left, top, width, size, depth }, i) => (
           <Image
@@ -122,7 +119,7 @@ export function LessonPractice({ exercises, next, wide, onFinish }: Props) {
               role="checkbox"
               aria-checked={filled[i]}
               aria-disabled={right}
-              aria-label={`القطعة ${i + 1} من ${SLICES}`}
+              aria-label={t("القطعة {i} من {SLICES}", { i: i + 1, SLICES })}
               tabIndex={0}
               onClick={() => toggle(i)}
               onKeyDown={(event) => {
@@ -135,14 +132,13 @@ export function LessonPractice({ exercises, next, wide, onFinish }: Props) {
           ))}
         </svg>
       </div>
-
       <p aria-live="polite" className="practice-feedback" data-state={state}>
-        {state === "idle" && "اضغط على القطع لتضع الناتج على القرص."}
+        {state === "idle" && t("اضغط على القطع لتضع الناتج على القرص.")}
         {state === "wrong" && exercise.hint}
         {right && exercise.reason}
       </p>
       <button type="button" className="button button-blue" disabled={count === 0} onClick={submit}>
-        {!right ? "تحقّق من الحل" : last ? "أنهِ الدرس" : "التمرين التالي"}
+        {!right ? t("تحقّق من الحل") : last ? t("أنهِ الدرس") : t("التمرين التالي")}
       </button>
     </div>
   );

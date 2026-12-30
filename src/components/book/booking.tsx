@@ -1,17 +1,27 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { Link, useT } from "@/i18n/client";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { sendBooking } from "@/app/book/actions";
+import { sendBooking } from "@/app/[lang]/book/actions";
 import { Render } from "@/components/home/render";
 import { Stars } from "@/components/site/stars";
 import { CodePick, CountryPick, GradePick, LessonPick } from "@/components/site/school-picks";
 import { countries, type CountryId, type SubjectArt } from "@/data/curriculum";
+import type { T } from "@/i18n/t";
 import {
-  bookingErrors, fullPhone, hourLabel, isCountry, needs, NOTE_LIMIT, places,
-  type BookingErrors, type BookingField, type BookingRequest, type NeedId,
+  bookingErrors,
+  fullPhone,
+  hourLabel,
+  isCountry,
+  needs,
+  NOTE_LIMIT,
+  places,
+  type BookingErrors,
+  type BookingField,
+  type BookingRequest,
+  type NeedId,
 } from "@/lib/booking";
 import { courseKey, findCourse } from "@/lib/course";
 import type { Published } from "@/lib/course-doc";
@@ -26,12 +36,13 @@ type Lesson = { country: CountryId; grade: string; subject: SubjectArt; lesson: 
 const START: Lesson = { country: "eg", grade: "6", subject: "math", lesson: "" };
 
 /** Fills the gaps in a choice, and keeps the subject when the new grade teaches it too. */
-function settle(choice: Lesson, published: Record<string, Published> | null) {
-  const country = countries.find((c) => c.id === choice.country) ?? countries[0];
+function settle(choice: Lesson, published: Record<string, Published> | null, t: T) {
+  const known = t.all(countries);
+  const country = known.find((c) => c.id === choice.country) ?? known[0];
   const grade = country.grades.find((g) => g.slug === choice.grade) ?? country.grades[5] ?? country.grades[0];
   const subject = grade.subjects.find((s) => s.id === choice.subject) ?? grade.subjects.find((s) => s.id === "math") ?? grade.subjects[0];
   const params = { country: country.id, grade: grade.slug, subject: subject.id };
-  const units = findCourse(params, published?.[courseKey(params)])?.units ?? [];
+  const units = findCourse(params, published?.[courseKey(params)], t)?.units ?? [];
   const lesson = units.flatMap((unit) => unit.lessons).find((l) => l.id === choice.lesson);
   return { country, grade, subject, units, lesson };
 }
@@ -54,18 +65,21 @@ function Address({ onRead }: { onRead: (query: string) => void }) {
 const phaseOf = (hour: number) => (hour <= 16 ? "day" : hour === 17 ? "golden" : hour === 18 ? "sunset" : hour === 19 ? "dusk" : "night");
 
 function FieldError({ field, errors }: { field: BookingField; errors: BookingErrors }) {
-  return errors[field] ? (
+  const t = useT();
+  const text = errors[field];
+  return text ? (
     <p id={`error-${field}`} className="field-error">
       <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
         <circle cx="12" cy="12" r="9.5" />
         <path d="M12 7v6M12 16.6v.1" />
       </svg>
-      {errors[field]}
+      {t(text)}
     </p>
   ) : null;
 }
 
 export function Booking({ footer }: { footer: ReactNode }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Lesson | null>(null);
   const [need, setNeed] = useState<NeedId>("explain");
@@ -83,10 +97,13 @@ export function Booking({ footer }: { footer: ReactNode }) {
   const done = useRef<HTMLHeadingElement>(null);
 
   const choice = picked ?? fromAddress(query);
-  const published = usePublished(choice.country, countries.find((item) => item.id === choice.country)?.grades.some((item) => item.slug === choice.grade) ? choice.grade : "all");
-  const { country, grade, subject, units, lesson } = useMemo(() => settle(choice, published), [choice, published]);
+  const published = usePublished(
+    choice.country,
+    countries.find((item) => item.id === choice.country)?.grades.some((item) => item.slug === choice.grade) ? choice.grade : "all",
+  );
+  const { country, grade, subject, units, lesson } = useMemo(() => settle(choice, published, t), [choice, published, t]);
   const current: Lesson = { country: country.id, grade: grade.slug, subject: subject.id, lesson: lesson?.id ?? "" };
-  const place = places[country.id];
+  const place = t.all(places)[country.id];
   const code = phoneCountry ?? country.id;
   const phase = phaseOf(hour);
 
@@ -114,16 +131,16 @@ export function Booking({ footer }: { footer: ReactNode }) {
     const zone = place.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
     const request: BookingRequest = { ...current, need, note, day, hour, zone, name, phone, phoneCountry: code };
     const found = bookingErrors(request, Date.now());
-    if (Object.keys(found).length > 0) return complain(found, "بقيت بيانات ناقصة.");
+    if (Object.keys(found).length > 0) return complain(found, t("بقيت بيانات ناقصة."));
     setErrors({});
     setMessage("");
     startTransition(async () => {
       try {
-        const result = await sendBooking(request);
+        const result = await sendBooking(request, t.lang);
         if (result.ok) setSent({ code: result.code, trial: result.trial, phone: fullPhone(phone, code) });
-        else complain(result.errors ?? {}, result.message);
+        else complain(result.errors ?? {}, t(result.message));
       } catch {
-        setMessage("انقطع الاتصال قبل أن يصل طلبك. بياناتك ما زالت هنا، حاول مرة أخرى.");
+        setMessage(t("انقطع الاتصال قبل أن يصل طلبك. بياناتك ما زالت هنا، حاول مرة أخرى."));
       }
     });
   }
@@ -140,15 +157,14 @@ export function Booking({ footer }: { footer: ReactNode }) {
     done.current?.focus({ preventScroll: true });
   }, [sent]);
 
-  const when = day ? `${dayLabel(day)}، ${hourLabel(hour)}` : hourLabel(hour);
-  const gradeName = country.id === "intl" ? grade.name : `${grade.name}، ${country.label}`;
+  const when = day ? t("{day}، {hour}", { day: dayLabel(day, t.lang), hour: hourLabel(hour, t.lang) }) : hourLabel(hour, t.lang);
+  const gradeName = country.id === "intl" ? grade.name : t("{grade}، {country}", { grade: grade.name, country: country.label });
 
   return (
     <div className="booking lit-sky" data-phase={phase} data-sent={sent !== null}>
       <Suspense fallback={null}>
         <Address onRead={setQuery} />
       </Suspense>
-
       <main>
         <div aria-hidden className="booking-sky">
           <Stars />
@@ -156,27 +172,23 @@ export function Booking({ footer }: { footer: ReactNode }) {
           <Render name="cloud" sizes="640px" eager className="booking-cloud booking-cloud-2" />
           {sent && <Image src="/class/plane.webp" alt="" width={400} height={400} sizes="300px" loading="eager" className="plane" />}
         </div>
-
         <div className="shell booking-grid">
           <div className="booking-stage">
             <div className="booking-copy">
-              <h1 className="font-display">احجز حصة مع معلّم</h1>
-              <p>اختر الدرس والوقت الذي يناسبك، ونؤكد لك الموعد على واتساب.</p>
+              <h1 className="font-display">{t("احجز حصة مع معلّم")}</h1>
+              <p>{t("اختر الدرس والوقت الذي يناسبك، ونؤكد لك الموعد على واتساب.")}</p>
             </div>
             <ClassScene subject={subject.id} />
           </div>
-
           {sent ? (
             <section className="booking-panel booked" aria-labelledby="booked-title">
               <h2 id="booked-title" ref={done} tabIndex={-1} className="font-display">
-                وصلنا طلبك
+                {t("وصلنا طلبك")}
               </h2>
-              <p className="booked-lead">
-                نراجع الموعد ونؤكده لك على واتساب <bdi dir="ltr">{sent.phone}</bdi>
-              </p>
+              <p className="booked-lead">{t.rich("نراجع الموعد ونؤكده لك على واتساب {phone}", { phone: <bdi dir="ltr">{sent.phone}</bdi> })}</p>
               <dl>
                 <div>
-                  <dt>الحصة</dt>
+                  <dt>{t("الحصة")}</dt>
                   <dd>
                     <bdi>{subject.name}</bdi>
                     {lesson && (
@@ -187,17 +199,17 @@ export function Booking({ footer }: { footer: ReactNode }) {
                   </dd>
                 </div>
                 <div>
-                  <dt>الصف</dt>
+                  <dt>{t("الصف")}</dt>
                   <dd>{gradeName}</dd>
                 </div>
                 <div>
-                  <dt>الموعد المطلوب</dt>
+                  <dt>{t("الموعد المطلوب")}</dt>
                   <dd>
                     {when} {place.clock}
                   </dd>
                 </div>
                 <div>
-                  <dt>رقم الطلب</dt>
+                  <dt>{t("رقم الطلب")}</dt>
                   <dd>
                     <bdi dir="ltr" className="font-display">
                       {sent.code}
@@ -205,13 +217,13 @@ export function Booking({ footer }: { footer: ReactNode }) {
                   </dd>
                 </div>
               </dl>
-              {sent.trial && <p className="booked-trial">وضع التجربة: الطلب في لوحة التحكم على هذا الجهاز وحده، ولم يصل إلى فريق نفهم.</p>}
+              {sent.trial && <p className="booked-trial">{t("وضع التجربة: الطلب في لوحة التحكم على هذا الجهاز وحده، ولم يصل إلى فريق نفهم.")}</p>}
               <div className="booked-actions">
                 <Link href={subjectPath(country.id, grade.slug, subject.id) + (lesson ? `/${lesson.id}` : "")} className="button button-blue">
-                  {lesson ? "افتح صفحة الدرس" : "شاهد دروس المادة"}
+                  {lesson ? t("افتح صفحة الدرس") : t("شاهد دروس المادة")}
                 </Link>
                 <button type="button" className="text-link" onClick={again}>
-                  احجز حصة أخرى
+                  {t("احجز حصة أخرى")}
                 </button>
               </div>
             </section>
@@ -219,7 +231,7 @@ export function Booking({ footer }: { footer: ReactNode }) {
             <form ref={form} className="booking-panel" noValidate onSubmit={submit}>
               <section aria-labelledby="part-lesson">
                 <h2 id="part-lesson" className="font-display">
-                  ماذا تريد أن تفهم؟
+                  {t("ماذا تريد أن تفهم؟")}
                 </h2>
                 <div className="field-row">
                   <div className="field">
@@ -229,33 +241,35 @@ export function Booking({ footer }: { footer: ReactNode }) {
                     <GradePick country={country} value={grade.slug} onChange={(slug) => setPicked({ ...current, grade: slug, lesson: "" })} />
                   </div>
                 </div>
-
-                <div role="radiogroup" aria-label="المادة" className="book-subjects">
+                <div role="radiogroup" aria-label={t("المادة")} className="book-subjects">
                   {grade.subjects.map((item) => (
                     <label key={item.id}>
-                      <input type="radio" name="subject" className="sr-only" checked={item.id === subject.id} onChange={() => setPicked({ ...current, subject: item.id, lesson: "" })} />
+                      <input
+                        type="radio"
+                        name="subject"
+                        className="sr-only"
+                        checked={item.id === subject.id}
+                        onChange={() => setPicked({ ...current, subject: item.id, lesson: "" })}
+                      />
                       <Render name={item.id} sizes="64px" />
                       <bdi>{item.name}</bdi>
                     </label>
                   ))}
                 </div>
-
                 <div className="field">
                   <LessonPick units={units} value={current.lesson} onChange={(id) => setPicked({ ...current, lesson: id })} />
                 </div>
-
-                <div role="radiogroup" aria-label="ما الذي تحتاج إليه؟" className="needs">
-                  {needs.map((item) => (
+                <div role="radiogroup" aria-label={t("ما الذي تحتاج إليه؟")} className="needs">
+                  {t.all(needs).map((item) => (
                     <label key={item.id}>
                       <input type="radio" name="need" className="sr-only" checked={item.id === need} onChange={() => setNeed(item.id)} />
                       {item.label}
                     </label>
                   ))}
                 </div>
-
                 <label className="field">
                   <span>
-                    ما الذي لم تفهمه؟ <small>اختياري</small>
+                    {t("ما الذي لم تفهمه؟")} <small>{t("اختياري")}</small>
                   </span>
                   <textarea
                     rows={3}
@@ -269,22 +283,20 @@ export function Booking({ footer }: { footer: ReactNode }) {
                 </label>
                 <FieldError field="note" errors={errors} />
               </section>
-
               <section aria-labelledby="part-time">
                 <h2 id="part-time" className="font-display">
-                  متى تناسبك الحصة؟
+                  {t("متى تناسبك الحصة؟")}
                 </h2>
                 <DayPicker day={day} error={errors.day} onChange={(value) => edit("day", () => setDay(value))} />
                 <FieldError field="day" errors={errors} />
                 <SkyDial hour={hour} clock={place.clock} onChange={setHour} />
               </section>
-
               <section aria-labelledby="part-contact">
                 <h2 id="part-contact" className="font-display">
-                  على أي رقم نؤكد الموعد؟
+                  {t("على أي رقم نؤكد الموعد؟")}
                 </h2>
                 <label className="field">
-                  <span>اسم الطالب</span>
+                  <span>{t("اسم الطالب")}</span>
                   <input
                     type="text"
                     autoComplete="name"
@@ -298,9 +310,8 @@ export function Booking({ footer }: { footer: ReactNode }) {
                   />
                 </label>
                 <FieldError field="name" errors={errors} />
-
                 <div className="field">
-                  <label htmlFor="booking-phone">رقم واتساب ولي الأمر</label>
+                  <label htmlFor="booking-phone">{t("رقم واتساب ولي الأمر")}</label>
                   <div className="phone">
                     <CodePick value={code} onChange={(id) => edit("phone", () => setPhoneCountry(id))} />
                     <input
@@ -322,11 +333,10 @@ export function Booking({ footer }: { footer: ReactNode }) {
                   <FieldError field="phone" errors={errors} />
                 ) : (
                   <p id="hint-phone" className="field-hint">
-                    اكتب رقمك أنت إن كان عمرك 18 عامًا أو أكثر.
+                    {t("اكتب رقمك أنت إن كان عمرك 18 عامًا أو أكثر.")}
                   </p>
                 )}
               </section>
-
               <div className="booking-send">
                 <div>
                   <h3 className="font-display">
@@ -335,15 +345,16 @@ export function Booking({ footer }: { footer: ReactNode }) {
                   <p>
                     {lesson && (
                       <>
-                        <bdi>{subject.name}</bdi>،{" "}
+                        <bdi>{subject.name}</bdi>
+                        {t("، ")}
                       </>
                     )}
                     {gradeName}
                   </p>
-                  <p>{day ? `${when} ${place.clock}` : `${when}، ولم تختر اليوم بعد`}</p>
+                  <p>{day ? `${when} ${place.clock}` : t("{when}، ولم تختر اليوم بعد", { when })}</p>
                 </div>
                 <button type="submit" className="button button-sun" aria-disabled={pending}>
-                  {pending ? "نرسل طلبك…" : "أرسل الطلب"}
+                  {pending ? t("نرسل طلبك…") : t("أرسل الطلب")}
                 </button>
                 <p role="alert" className="booking-message">
                   {message}

@@ -87,14 +87,14 @@
   .climb-cloud-1 {
     display: none;
     top: 24%;
-    left: 34%;
+    inset-inline-end: 34%;
     width: clamp(7rem, 12vw, 13rem);
     opacity: 0.55;
     transform: translateY(calc(var(--rise) * 34vh));
   }
 
   .climb-cloud-2 {
-    right: -8%;
+    inset-inline-start: -8%;
     bottom: -4%;
     width: clamp(16rem, 34vw, 36rem);
     transform: translateY(calc(var(--rise) * 60vh));
@@ -103,7 +103,7 @@
   .climb-cloud-3 {
     display: none;
     top: -34%;
-    left: 3%;
+    inset-inline-end: 3%;
     width: clamp(9rem, 17vw, 18rem);
     transform: translateY(calc(var(--rise) * 125vh));
   }
@@ -115,7 +115,7 @@
   .climb-balloon {
     position: absolute;
     top: 10.7rem;
-    left: 0.75rem;
+    inset-inline-end: 0.75rem;
     width: 6.75rem;
     transform: translateY(calc(var(--rise) * -4.4rem));
     transition: transform 1.4s cubic-bezier(0.3, 0.7, 0.2, 1);
@@ -139,7 +139,7 @@
 
   .climb-copy {
     min-height: 10rem;
-    padding-left: 7rem;
+    padding-inline-end: 7rem;
     color: white;
   }
 
@@ -394,6 +394,15 @@
   .quiz-question legend > .sum:only-child {
     font-size: 1.35em;
     padding-block: 0.4rem;
+  }
+
+  .quiz-say {
+    gap: 0.7rem;
+    margin-top: 0.75rem;
+  }
+
+  .quiz-say svg {
+    width: 1.6rem;
   }
 
   .quiz-table {
@@ -686,7 +695,7 @@
 
     .climb-copy {
       min-height: 0;
-      padding-left: 0;
+      padding-inline-end: 0;
     }
 
     .climb-cloud-1,
@@ -697,7 +706,7 @@
     .climb-island {
       display: block;
       bottom: -7%;
-      left: 3%;
+      inset-inline-end: 3%;
       width: min(36vw, 34rem);
       transform: translateY(calc(var(--rise) * 75vh));
     }
@@ -705,9 +714,9 @@
     .climb-balloon {
       top: auto;
       bottom: 35%;
-      left: calc(3% + min(18vw, 17rem));
+      inset-inline-end: calc(3% + min(18vw, 17rem));
       width: clamp(12rem, 21vw, 20rem);
-      translate: -50% 0;
+      translate: calc(-50% * var(--way)) 0;
       transform: translateY(calc(var(--rise) * -25vh));
     }
   }

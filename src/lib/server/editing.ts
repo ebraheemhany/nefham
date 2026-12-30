@@ -101,6 +101,6 @@ export const isGenerated = (subject: SubjectArt, bank: string | null) => bankSou
 
 /* ---------- Overview ---------- */
 export async function overview() {
-  const [courses, waiting, bookings] = await (await db()).batch(["SELECT SUM(published) AS live, SUM(1 - published) AS drafts FROM course", "SELECT COUNT(*) AS n FROM question WHERE live = 0", "SELECT COUNT(*) AS n FROM booking WHERE status = 'new'"], "read");
-  return { live: Number(courses.rows[0].live ?? 0), drafts: Number(courses.rows[0].drafts ?? 0), waiting: Number(waiting.rows[0].n), bookings: Number(bookings.rows[0].n) };
+  const [courses, waiting, bookings, applicants] = await (await db()).batch(["SELECT SUM(published) AS live, SUM(1 - published) AS drafts FROM course", "SELECT COUNT(*) AS n FROM question WHERE live = 0", "SELECT COUNT(*) AS n FROM booking WHERE status = 'new'", "SELECT COUNT(*) AS n FROM applicant WHERE status = 'new'"], "read");
+  return { live: Number(courses.rows[0].live ?? 0), drafts: Number(courses.rows[0].drafts ?? 0), waiting: Number(waiting.rows[0].n), bookings: Number(bookings.rows[0].n), applicants: Number(applicants.rows[0].n) };
 }

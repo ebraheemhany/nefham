@@ -44,6 +44,28 @@ npm run make-staff -- person@example.com
 
 Set `DATABASE_URL` where the site is built as well as where it runs, so that the pages are built with the published content.
 
+## Teachers and life skills
+
+Applications from `/teach` appear in the control panel under "المعلّمون". They need a database: without one, the form says that it is not open yet.
+
+The life skills pages need no setup. Their content is in the code:
+
+- `src/data/skills/levels.ts`: the ten programming levels. `src/lib/skills/robot.ts` reads and runs the students' programs.
+- `src/data/skills/phrases.ts`: the English and French phrases. The browser reads them aloud and listens to the student, where it can.
+- `src/lib/skills/cv.ts`: the CV's example and tips. A CV stays in the browser and is never sent.
+
+## Languages
+
+The site is in Arabic, English, French and German. Arabic has no prefix (`/book`); the others do (`/en/book`, `/fr/book`, `/de/book`). The control panel is in Arabic only.
+
+- **Texts are written in Arabic where they are used**, and that Arabic is the key to its translations: `t("احجز حصة")`. Gaps look like `{name}`.
+- **Translations are in `src/i18n/words`**, one file for each part of the site, as `"Arabic": [English, French, German]`. To correct one, change it there. If a text in the code has no translation, the build stops and names it.
+- **New texts in client components:** the page lists the parts it sends to the browser, as in `<Words of={["me"]}>`. If a part is missing, the text stays in Arabic and the browser console names it during development.
+- **What the team publishes** in the control panel (lessons, summaries, questions) appears in the language it was written in. Only the sample outlines and questions are translated.
+- **Styles** say start and end instead of left and right. Where that is not possible, use `var(--start)`, `var(--end)`, `var(--way)` and `var(--dir)` from `globals.css`.
+
+The home page opens in the language the visitor chose last. The English, French and German texts still need to be read by native speakers.
+
 ## Accounts
 
 Students keep their plan, results and mistakes in their account, and parents follow them with a code. Development needs no setup: the database is a file in `.data` (ignored by git), and password messages are written to `.data/mail.jsonl`.

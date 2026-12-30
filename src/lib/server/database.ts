@@ -74,7 +74,7 @@ export const libsqlDialect = (from: Client): Dialect => ({
 
 /* ---------- Tables ---------- */
 /** Raise this after changing the tables below. */
-const VERSION = 1;
+const VERSION = 2;
 /** Everything besides the accounts themselves, whose tables Better Auth creates in auth.ts. */
 const tables = [
   // The student's own data.
@@ -122,6 +122,17 @@ const tables = [
     updated_by TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS booking_status ON booking (status, created_at)`,
+  // People who asked to teach.
+  `CREATE TABLE IF NOT EXISTS applicant (
+    code TEXT PRIMARY KEY NOT NULL,
+    data TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new',
+    note TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    updated_by TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS applicant_status ON applicant (status, created_at)`,
   // Who may use the control panel.
   `CREATE TABLE IF NOT EXISTS staff (user_id TEXT PRIMARY KEY NOT NULL, added_at INTEGER NOT NULL, added_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS staff_invite (code TEXT PRIMARY KEY NOT NULL, expires_at INTEGER NOT NULL, created_by TEXT NOT NULL)`,

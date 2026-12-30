@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n/client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { LessonContent } from "@/data/lesson-content";
 
@@ -9,6 +10,7 @@ const clock = (seconds: number) => `0:${String(Math.floor(seconds)).padStart(2, 
 const lastBefore = <T extends { at: number }>(items: T[], time: number) => items.findLastIndex((item) => time >= item.at - 0.01);
 
 export function LessonPlayer({ lesson, onFinish }: { lesson: LessonContent; onFinish: () => void }) {
+  const t = useT();
   const { chapters, captions } = lesson;
   const { duration } = lesson.video;
   const frame = useRef<HTMLDivElement>(null);
@@ -117,26 +119,24 @@ export function LessonPlayer({ lesson, onFinish }: { lesson: LessonContent; onFi
                   <path d="M8 5.2v13.6a1 1 0 001.5.86l11.3-6.8a1 1 0 000-1.72L9.5 4.34A1 1 0 008 5.2z" />
                 </svg>
               </span>
-              <span className="sr-only">شغّل الشرح، مدته {duration} ثانية</span>
+              <span className="sr-only">{t("شغّل الشرح، مدته {duration} ثانية", { duration })}</span>
             </button>
           )}
         </div>
-
         {ended ? (
           <div className="player-end">
             <button type="button" className="button button-small button-glass" onClick={play}>
-              أعد الشرح
+              {t("أعد الشرح")}
             </button>
             <a href="#practice" className="button button-small button-sun" onClick={() => full && document.exitFullscreen()}>
-              حلّ التمارين
+              {t("حلّ التمارين")}
             </a>
           </div>
         ) : (
           <p className="player-caption">{captions[lastBefore(captions, time)].text}</p>
         )}
-
         <div className="player-bar" dir="ltr">
-          <button type="button" className="player-toggle" onClick={toggle} aria-label={playing ? "إيقاف مؤقت" : ended ? "إعادة الشرح" : "تشغيل"}>
+          <button type="button" className="player-toggle" onClick={toggle} aria-label={playing ? t("إيقاف مؤقت") : ended ? t("إعادة الشرح") : t("تشغيل")}>
             <svg aria-hidden viewBox="0 0 24 24" fill="currentColor">
               {playing ? (
                 <path d="M7 4h3a1 1 0 011 1v14a1 1 0 01-1 1H7a1 1 0 01-1-1V5a1 1 0 011-1zm7 0h3a1 1 0 011 1v14a1 1 0 01-1 1h-3a1 1 0 01-1-1V5a1 1 0 011-1z" />
@@ -162,23 +162,22 @@ export function LessonPlayer({ lesson, onFinish }: { lesson: LessonContent; onFi
               max={duration}
               step={0.1}
               value={time}
-              aria-label="موضع الشرح"
-              aria-valuetext={`الثانية ${Math.floor(time)} من ${duration}: ${chapters[chapter].title}`}
+              aria-label={t("موضع الشرح")}
+              aria-valuetext={t("الثانية {floor} من {duration}: {title}", { floor: Math.floor(time), duration, title: chapters[chapter].title })}
               onChange={(event) => seek(Number(event.target.value))}
             />
           </div>
-          <button type="button" className="player-rate" onClick={changeRate} aria-label={`سرعة العرض ${rate}، اضغط لتغييرها`}>
+          <button type="button" className="player-rate" onClick={changeRate} aria-label={t("سرعة العرض {rate}، اضغط لتغييرها", { rate })}>
             {rate}×
           </button>
-          <button type="button" onClick={toggleFull} aria-label={full ? "الخروج من ملء الشاشة" : "ملء الشاشة"}>
+          <button type="button" onClick={toggleFull} aria-label={full ? t("الخروج من ملء الشاشة") : t("ملء الشاشة")}>
             <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               {full ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
             </svg>
           </button>
         </div>
       </div>
-
-      <ol className="chapters" aria-label="أجزاء الشرح">
+      <ol className="chapters" aria-label={t("أجزاء الشرح")}>
         {chapters.map((item, i) => (
           <li key={item.at}>
             <button

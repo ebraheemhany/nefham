@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link, useT } from "@/i18n/client";
 import { useRef, type CSSProperties, type PointerEvent } from "react";
 import { BOOK } from "@/lib/site";
 import { Render, type RenderName } from "./render";
@@ -16,6 +16,7 @@ const objects: { name: RenderName; className: string; depth: number; float: numb
 ];
 
 export function Hero() {
+  const t = useT();
   const scene = useRef<HTMLElement>(null);
 
   function follow(event: PointerEvent) {
@@ -30,19 +31,18 @@ export function Hero() {
     <section ref={scene} className="hero sky" onPointerMove={follow} aria-labelledby="hero-title">
       <div className="hero-copy">
         <h1 id="hero-title" className="font-display">
-          كل درس في منهجك <span>بشرح تفهمه</span>
+          {t("كل درس في منهجك")} <span>{t("بشرح تفهمه")}</span>
         </h1>
-        <p>فيديوهات تشرح مناهج مصر والخليج وSAT وIGCSE، ومعلّم يشرح لك مباشرة حين تحتاج إليه.</p>
+        <p>{t("فيديوهات تشرح مناهج مصر والخليج وSAT وIGCSE، ومعلّم يشرح لك مباشرة حين تحتاج إليه.")}</p>
         <div className="hero-actions">
           <a href="#curriculum" className="button button-sun">
-            اختر صفّك
+            {t("اختر صفّك")}
           </a>
           <Link href={BOOK} className="button button-glass">
-            احجز حصة مع معلّم
+            {t("احجز حصة مع معلّم")}
           </Link>
         </div>
       </div>
-
       <div aria-hidden className="scene">
         <Render name="cloud" sizes="420px" eager className="cloud cloud-far" />
         <div className="ribbon" style={{ "--d": 12 } as CSSProperties}>

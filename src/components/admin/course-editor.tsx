@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { courseToCopy, publishCourse, removeCourse, saveCourse } from "@/app/admin/actions";
+import { courseToCopy, publishCourse, removeCourse, saveCourse } from "@/app/[lang]/admin/actions";
 import { useConfirm } from "@/components/site/confirm";
 import { CountryPick, GradePick } from "@/components/site/school-picks";
 import { countries, type CountryId } from "@/data/curriculum";
@@ -95,7 +95,12 @@ export function CourseEditor({ params, terms, stored, sample, asked }: Props) {
           {message?.text ?? (dirty ? "تعديلات لم تُحفظ" : "")}
         </p>
         <div>
-          <button type="button" className="button button-small button-blue" disabled={busy || !dirty} onClick={() => run(save, published ? "حُفظت، وظهرت في الموقع." : "حُفظت المسودة.")}>
+          <button
+            type="button"
+            className="button button-small button-blue"
+            disabled={busy || !dirty}
+            onClick={() => run(save, published ? "حُفظت، وظهرت في الموقع." : "حُفظت المسودة.")}
+          >
             {busy ? "لحظة…" : "احفظ"}
           </button>
           {!published ? (
@@ -152,7 +157,9 @@ export function CourseEditor({ params, terms, stored, sample, asked }: Props) {
                   }
                   change(next);
                 }}
-                onDrop={(key) => change({ gone: [...doc.gone, key], units: doc.units.map((item) => ({ ...item, lessons: item.lessons.filter((lesson) => lesson.key !== key) })) })}
+                onDrop={(key) =>
+                  change({ gone: [...doc.gone, key], units: doc.units.map((item) => ({ ...item, lessons: item.lessons.filter((lesson) => lesson.key !== key) })) })
+                }
                 onRemove={() => change({ gone: [...doc.gone, ...unit.lessons.map((lesson) => lesson.key)], units: doc.units.filter((item) => item.key !== unit.key) })}
                 onMove={
                   units.length > 1
@@ -180,11 +187,14 @@ export function CourseEditor({ params, terms, stored, sample, asked }: Props) {
         );
       })}
 
-      <Paste terms={terms} onAdd={(text, term) => {
-        const added = addOutline(doc, text, term);
-        if (added.units + added.lessons > 0) change(added.doc);
-        return added;
-      }} />
+      <Paste
+        terms={terms}
+        onAdd={(text, term) => {
+          const added = addOutline(doc, text, term);
+          if (added.units + added.lessons > 0) change(added.doc);
+          return added;
+        }}
+      />
 
       <section className="admin-danger" aria-label="إيقاف أو حذف">
         {published && (
@@ -242,7 +252,20 @@ export function CourseEditor({ params, terms, stored, sample, asked }: Props) {
   );
 }
 
-function UnitCard({ unit, number, terms, asked, open, onChange, onAdd, onDrop, onRemove, onMove, first, last }: {
+function UnitCard({
+  unit,
+  number,
+  terms,
+  asked,
+  open,
+  onChange,
+  onAdd,
+  onDrop,
+  onRemove,
+  onMove,
+  first,
+  last,
+}: {
   unit: UnitDoc;
   number: number;
   terms: number;
@@ -265,7 +288,10 @@ function UnitCard({ unit, number, terms, asked, open, onChange, onAdd, onDrop, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const add = () => {
-    const titles = adding.split(/\n+/).map((line) => line.replace(/^[-•*]\s+/, "").trim()).filter(Boolean);
+    const titles = adding
+      .split(/\n+/)
+      .map((line) => line.replace(/^[-•*]\s+/, "").trim())
+      .filter(Boolean);
     if (titles.length === 0) return;
     onAdd(titles);
     setAdding("");
@@ -276,7 +302,15 @@ function UnitCard({ unit, number, terms, asked, open, onChange, onAdd, onDrop, o
       {confirm}
       <header>
         <Image src={`/numerals/${Math.min(number, 12)}.webp`} alt="" width={320} height={320} sizes="64px" />
-        <input ref={title} className="edit-title font-display" aria-label={`عنوان الوحدة ${number}`} placeholder="عنوان الوحدة" maxLength={LIMITS.title} value={unit.title} onChange={(event) => onChange({ title: event.target.value })} />
+        <input
+          ref={title}
+          className="edit-title font-display"
+          aria-label={`عنوان الوحدة ${number}`}
+          placeholder="عنوان الوحدة"
+          maxLength={LIMITS.title}
+          value={unit.title}
+          onChange={(event) => onChange({ title: event.target.value })}
+        />
         <div className="edit-tools">
           {terms > 1 && (
             <div role="group" aria-label="الفصل الدراسي" className="edit-terms">
@@ -297,7 +331,14 @@ function UnitCard({ unit, number, terms, asked, open, onChange, onAdd, onDrop, o
               </button>
             </>
           )}
-          <button type="button" className="tool tool-bin" aria-label={`احذف الوحدة ${number}`} onClick={async () => (unit.lessons.length === 0 || (await ask(`تُحذف الوحدة وفيها ${count(unit.lessons.length, lessonForms)}. هل تحذفها؟`, "احذف الوحدة"))) && onRemove()}>
+          <button
+            type="button"
+            className="tool tool-bin"
+            aria-label={`احذف الوحدة ${number}`}
+            onClick={async () =>
+              (unit.lessons.length === 0 || (await ask(`تُحذف الوحدة وفيها ${count(unit.lessons.length, lessonForms)}. هل تحذفها؟`, "احذف الوحدة"))) && onRemove()
+            }
+          >
             <Bin />
           </button>
         </div>
@@ -309,7 +350,12 @@ function UnitCard({ unit, number, terms, asked, open, onChange, onAdd, onDrop, o
           return (
             <li key={lesson.key}>
               <span className="mark font-display">{l + 1}</span>
-              <input aria-label={`عنوان الدرس ${l + 1}`} maxLength={LIMITS.title} value={lesson.title} onChange={(event) => onChange({ lessons: unit.lessons.map((item) => (item.key === lesson.key ? { ...item, title: event.target.value } : item)) })} />
+              <input
+                aria-label={`عنوان الدرس ${l + 1}`}
+                maxLength={LIMITS.title}
+                value={lesson.title}
+                onChange={(event) => onChange({ lessons: unit.lessons.map((item) => (item.key === lesson.key ? { ...item, title: event.target.value } : item)) })}
+              />
               <span className="edit-has">
                 {(lesson.youtube || lesson.content) && <b data-kind="video">فيديو</b>}
                 {questions?.live ? <b data-kind="live">{questions.live} س</b> : lesson.bank && <b data-kind="sample">أسئلة تجريبية</b>}
@@ -322,13 +368,30 @@ function UnitCard({ unit, number, terms, asked, open, onChange, onAdd, onDrop, o
               ) : (
                 <span className="edit-wait">احفظ أولًا</span>
               )}
-              <button type="button" className="tool" aria-label={`ارفع الدرس ${l + 1}`} disabled={l === 0} onClick={() => onChange({ lessons: move(unit.lessons, l, -1) })}>
+              <button
+                type="button"
+                className="tool"
+                aria-label={`ارفع الدرس ${l + 1}`}
+                disabled={l === 0}
+                onClick={() => onChange({ lessons: move(unit.lessons, l, -1) })}
+              >
                 <Arrow up />
               </button>
-              <button type="button" className="tool" aria-label={`أنزل الدرس ${l + 1}`} disabled={l === unit.lessons.length - 1} onClick={() => onChange({ lessons: move(unit.lessons, l, 1) })}>
+              <button
+                type="button"
+                className="tool"
+                aria-label={`أنزل الدرس ${l + 1}`}
+                disabled={l === unit.lessons.length - 1}
+                onClick={() => onChange({ lessons: move(unit.lessons, l, 1) })}
+              >
                 <Arrow />
               </button>
-              <button type="button" className="tool tool-bin" aria-label={`احذف الدرس ${l + 1}`} onClick={async () => ((!questions && !lesson.youtube) || (await ask("يُحذف الدرس ومعه أسئلته. هل تحذفه؟", "احذف الدرس"))) && onDrop(lesson.key)}>
+              <button
+                type="button"
+                className="tool tool-bin"
+                aria-label={`احذف الدرس ${l + 1}`}
+                onClick={async () => ((!questions && !lesson.youtube) || (await ask("يُحذف الدرس ومعه أسئلته. هل تحذفه؟", "احذف الدرس"))) && onDrop(lesson.key)}
+              >
                 <Bin />
               </button>
             </li>
@@ -336,12 +399,19 @@ function UnitCard({ unit, number, terms, asked, open, onChange, onAdd, onDrop, o
         })}
       </ol>
       <div className="edit-add">
-        <textarea rows={adding.includes("\n") ? 4 : 1} aria-label={`دروس جديدة في الوحدة ${number}`} placeholder="اكتب درسًا، أو الصق عدة دروس، كل درس في سطر" value={adding} onChange={(event) => setAdding(event.target.value)} onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.shiftKey && !adding.includes("\n")) {
-            event.preventDefault();
-            add();
-          }
-        }} />
+        <textarea
+          rows={adding.includes("\n") ? 4 : 1}
+          aria-label={`دروس جديدة في الوحدة ${number}`}
+          placeholder="اكتب درسًا، أو الصق عدة دروس، كل درس في سطر"
+          value={adding}
+          onChange={(event) => setAdding(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey && !adding.includes("\n")) {
+              event.preventDefault();
+              add();
+            }
+          }}
+        />
         <button type="button" className="button button-small button-quiet" disabled={!adding.trim() || unit.lessons.length >= LIMITS.lessons} onClick={add}>
           أضف
         </button>
@@ -358,7 +428,13 @@ function Paste({ terms, onAdd }: { terms: number; onAdd: (text: string, term: nu
     <details className="admin-card admin-paste">
       <summary>الصق منهجًا كاملًا من Excel</summary>
       <p>عمودان: الوحدة ثم الدرس. أو قائمة عادية، يبدأ فيها سطر الوحدة بعلامة # وتحتها دروسها.</p>
-      <textarea rows={7} aria-label="المنهج" placeholder={"# الكسور\nمعنى الكسر\nالكسور المتكافئة\n# الأعداد الكبيرة\nالقيمة المكانية"} value={text} onChange={(event) => setText(event.target.value)} />
+      <textarea
+        rows={7}
+        aria-label="المنهج"
+        placeholder={"# الكسور\nمعنى الكسر\nالكسور المتكافئة\n# الأعداد الكبيرة\nالقيمة المكانية"}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+      />
       <div className="admin-row">
         {terms > 1 && (
           <div role="group" aria-label="أضفه إلى الفصل" className="edit-terms">
@@ -376,7 +452,11 @@ function Paste({ terms, onAdd }: { terms: number; onAdd: (text: string, term: nu
           disabled={!text.trim()}
           onClick={() => {
             const { units, lessons, left } = onAdd(text, term);
-            setDone(units + lessons === 0 ? "لم نجد وحدات أو دروسًا فيما لصقته." : `أُضيفت ${[units && count(units, unitForms), lessons && count(lessons, lessonForms)].filter(Boolean).join(" و")}.${left ? ` بقي ${left} سطرًا فوق الحد المسموح.` : ""} راجعها ثم احفظ.`);
+            setDone(
+              units + lessons === 0
+                ? "لم نجد وحدات أو دروسًا فيما لصقته."
+                : `أُضيفت ${[units && count(units, unitForms), lessons && count(lessons, lessonForms)].filter(Boolean).join(" و")}.${left ? ` بقي ${left} سطرًا فوق الحد المسموح.` : ""} راجعها ثم احفظ.`,
+            );
             if (units + lessons > 0) setText("");
           }}
         >

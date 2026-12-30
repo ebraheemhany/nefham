@@ -1,12 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import { Link, useT } from "@/i18n/client";
 import { bookPath } from "@/lib/site";
 import { useCurriculum } from "./curriculum-context";
 import { Fraction } from "./fraction";
 import { Render } from "./render";
 
 export function Tutor() {
+  const t = useT();
   const { country, subject, grade } = useCurriculum();
 
   return (
@@ -14,22 +15,19 @@ export function Tutor() {
       <div className="shell tutor-panel sky">
         <div className="tutor-copy">
           <h2 id="tutor-title" className="section-title font-display">
-            معلّم يشرح لك وحدك
+            {t("معلّم يشرح لك وحدك")}
           </h2>
-          <p className="section-lead">حصة مباشرة بينك وبين المعلّم على سبورة واحدة. يرى أين تعثّرت، ويبدأ من هناك.</p>
+          <p className="section-lead">{t("حصة مباشرة بينك وبين المعلّم على سبورة واحدة. يرى أين تعثّرت، ويبدأ من هناك.")}</p>
           <p className="tutor-pick" aria-live="polite">
-            <strong className="font-display">
-              <bdi>{subject.name}</bdi>، {grade.name}
-            </strong>
+            <strong className="font-display">{t.rich("{subject}، {place}", { subject: <bdi>{subject.name}</bdi>, place: grade.name })}</strong>
             <a href="#curriculum" className="text-link">
-              غيّر المادة أو الصف
+              {t("غيّر المادة أو الصف")}
             </a>
           </p>
           <Link href={bookPath(country.id, grade.slug, subject.id)} className="button button-sun">
-            احجز حصة
+            {t("احجز حصة")}
           </Link>
         </div>
-
         <figure className="board">
           <Render name="headset" sizes="260px" className="board-headset drift" />
           <div aria-hidden className="board-line font-display">
@@ -45,8 +43,8 @@ export function Tutor() {
             </span>
           </div>
           <p aria-hidden className="board-note">
-            وحّد المقامات أولًا
-            <span className="cursor cursor-teacher">المعلّم</span>
+            {t("وحّد المقامات أولًا")}
+            <span className="cursor cursor-teacher">{t("المعلّم")}</span>
           </p>
           <div aria-hidden className="board-line font-display">
             <Fraction top={2} bottom={4} />
@@ -55,11 +53,11 @@ export function Tutor() {
             <b>=</b>
             <span className="board-right">
               <Fraction top={3} bottom={4} />
-              <span className="cursor cursor-student">أنت</span>
+              <span className="cursor cursor-student">{t("أنت")}</span>
             </span>
           </div>
           <figcaption className="sr-only">
-            مثال من سبورة الحصة: الطالب جمع المقامات فكتب سدسين، والمعلّم نبّهه إلى توحيد المقامات، فصحّح الناتج إلى ثلاثة أرباع.
+            {t("مثال من سبورة الحصة: الطالب جمع المقامات فكتب سدسين، والمعلّم نبّهه إلى توحيد المقامات، فصحّح الناتج إلى ثلاثة أرباع.")}
           </figcaption>
         </figure>
       </div>

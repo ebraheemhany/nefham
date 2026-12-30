@@ -1,6 +1,7 @@
 /** Turns an address such as /learn/eg/6/math into the subject, its terms and its lessons. */
 import { countries, type Country, type Grade, type Subject } from "@/data/curriculum";
 import { lessonContent, type LessonContent, type LessonKey } from "@/data/lesson-content";
+import { arabic, countIn, type Forms, type T } from "@/i18n/t";
 import { sampleCourse, type Published } from "./course-doc";
 import { subjectPath } from "./site";
 
@@ -41,16 +42,16 @@ export const hasQuestions = (lesson: Lesson) => lesson.bank !== null || lesson.o
 /** The key a subject is stored under: "eg/6/math". */
 export const courseKey = ({ country, grade, subject }: CourseParams) => `${country}/${grade}/${subject}`;
 
-export function findPlace(params: CourseParams) {
-  const country = countries.find((c) => c.id === params.country);
+export function findPlace(params: CourseParams, t: T = arabic) {
+  const country = t.all(countries).find((c) => c.id === params.country);
   const grade = country?.grades.find((g) => g.slug === params.grade);
   const subject = grade?.subjects.find((s) => s.id === params.subject);
   return country && grade && subject ? { country, grade, subject } : null;
 }
 
 /** Give it what the team published, when there is something. On the server, use getCourse instead. */
-export function findCourse(params: CourseParams, published?: Published | null): Course | null {
-  const place = findPlace(params);
+export function findCourse(params: CourseParams, published?: Published | null, t: T = arabic): Course | null {
+  const place = findPlace(params, t);
   if (!place) return null;
   const { country, grade, subject } = place;
   const path = subjectPath(country.id, grade.slug, subject.id);
@@ -61,14 +62,14 @@ export function findCourse(params: CourseParams, published?: Published | null): 
     .map((unit, u) => ({
       term: Math.min(unit.term, country.terms),
       number: u + 1,
-      title: unit.title,
+      title: t.maybe(unit.title),
       lessons: unit.lessons.map(
         (lesson, l): Lesson => ({
           id: lesson.key,
           number: l + 1,
-          title: lesson.title,
+          title: t.maybe(lesson.title),
           href: `${path}/${lesson.key}`,
-          content: lesson.content && lesson.content in lessonContent ? lessonContent[lesson.content as LessonKey] : null,
+          content: lesson.content && lesson.content in lessonContent ? t.all(lessonContent[lesson.content as LessonKey]) : null,
           youtube: lesson.youtube,
           notes: lesson.notes,
           bank: lesson.bank,
@@ -76,9 +77,9 @@ export function findCourse(params: CourseParams, published?: Published | null): 
         }),
       ),
     }));
-  const terms = Array.from({ length: country.terms }, (_, t) => ({
-    title: country.terms > 1 ? termNames[t] : null,
-    units: units.filter((unit) => unit.term === t + 1),
+  const terms = Array.from({ length: country.terms }, (_, i) => ({
+    title: country.terms > 1 ? t(termNames[i]) : null,
+    units: units.filter((unit) => unit.term === i + 1),
   })).filter((term) => term.units.length > 0);
 
   // Numbered in the order the page shows them, term by term.
@@ -92,12 +93,9 @@ export const allCourses = () =>
     country.grades.flatMap((grade) => grade.subjects.map((subject) => ({ country: country.id as string, grade: grade.slug, subject: subject.id as string }))),
   );
 
-/** Arabic counts change the noun: درسان، 3 دروس، 16 درسًا. */
-export function count(n: number, [one, two, few, many]: [string, string, string, string]) {
-  if (n === 1) return one;
-  if (n === 2) return two;
-  return `${n} ${n % 100 >= 3 && n % 100 <= 10 ? few : many}`;
-}
-export const lessonForms: [string, string, string, string] = ["درس واحد", "درسان", "دروس", "درسًا"];
-export const unitForms: [string, string, string, string] = ["وحدة واحدة", "وحدتان", "وحدات", "وحدة"];
-export const questionForms: [string, string, string, string] = ["سؤال واحد", "سؤالان", "أسئلة", "سؤالًا"];
+/** For the control panel, which speaks Arabic. The site uses t.count. */
+export const count = (n: number, { ar }: Pick<Forms, "ar">) => countIn("ar", n, { ar } as Forms);
+/** For t.count: درسان، 3 دروس، 16 درسًا. */
+export const lessonForms: Forms = { ar: ["درس واحد", "درسان", "دروس", "درسًا"], en: ["lesson", "lessons"], fr: ["leçon", "leçons"], de: ["Lektion", "Lektionen"] };
+export const unitForms: Forms = { ar: ["وحدة واحدة", "وحدتان", "وحدات", "وحدة"], en: ["unit", "units"], fr: ["unité", "unités"], de: ["Einheit", "Einheiten"] };
+export const questionForms: Forms = { ar: ["سؤال واحد", "سؤالان", "أسئلة", "سؤالًا"], en: ["question", "questions"], fr: ["question", "questions"], de: ["Frage", "Fragen"] };

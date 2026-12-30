@@ -1,6 +1,8 @@
 import type { FractionValue } from "@/data/lesson-content";
+import type { Lang } from "@/i18n/config";
+import { arabic, type Params, type T } from "@/i18n/t";
 
-/** A line of maths. Its parts run right to left, like the rest of an Arabic textbook page. */
+/** A line of maths. Its parts run with the page: right to left in an Arabic textbook, left to right elsewhere. */
 export type Sum = { sum: (string | number | FractionValue)[] };
 /** Text, a fraction, or a line of maths. */
 export type Bit = string | FractionValue | Sum;
@@ -14,9 +16,34 @@ export type Question = {
   /** Index of the right option. */
   answer: number;
   why: Line;
-  /** For questions in English. */
+  /** For questions in English, whatever the page speaks. */
   ltr?: boolean;
+  /** The language it was asked in, when that was not Arabic. */
+  lang?: Lang;
+  /** Read aloud with the question. */
+  say?: { text: string; lang: string };
+  /** Read aloud once it is answered. */
+  after?: { text: string; lang: string };
 };
+
+/** The language in which questions are being made right now. */
+let tongue: T = arabic;
+export function speakIn<V>(t: T, make: () => V): V {
+  const before = tongue;
+  tongue = t;
+  try {
+    return make();
+  } finally {
+    tongue = before;
+  }
+}
+/** The text of a generated question. Its translations are in src/i18n/words/math.ts. */
+export const say = (text: string, params?: Params) => tongue(text, params);
+/** Arabic pages use the digits and separators of English ones. */
+const numerals: Record<Lang, string> = { ar: "en-US", en: "en-US", fr: "fr-FR", de: "de-DE" };
+export const written = (n: number, lang: Lang = tongue.lang) => n.toLocaleString(numerals[lang], { maximumFractionDigits: 3 });
+/** The same comma or point in a number that was put together by hand. */
+export const pointed = (number: string) => (tongue.lang === "fr" || tongue.lang === "de" ? number.replace(".", ",") : number);
 
 /** Chance, passed in, so that a check can repeat the same draw. */
 export type Random = () => number;

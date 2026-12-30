@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link, useT } from "@/i18n/client";
 import { useState } from "react";
 import { Climb } from "@/components/quiz/climb";
 import { QuizResult } from "@/components/quiz/quiz-result";
@@ -12,10 +12,11 @@ import { useInBrowser } from "@/lib/store";
 import { openMistakes, recordRun, useStudy } from "@/lib/study";
 
 const AT_ONCE = 10;
-const subjectOf = (lesson: string | undefined) => (lesson?.split("/")[4] ?? "math") as SubjectArt;
+const subjectOf = (lesson: string | undefined) => (lesson?.startsWith("/skills/") ? "english" : (lesson?.split("/")[4] ?? "math")) as SubjectArt;
 
 /** Brings back earlier mistakes on their day. */
 export function Review() {
+  const t = useT();
   const mistakes = openMistakes(useStudy());
   const ready = useInBrowser();
   const [asked, setAsked] = useState<Asked[]>([]);
@@ -25,7 +26,10 @@ export function Review() {
 
   const today = ready ? isoDay(new Date()) : "";
   const due = mistakes.filter((mistake) => mistake.due <= today);
-  const next = mistakes.map((mistake) => mistake.due).filter((day) => day > today).sort()[0];
+  const next = mistakes
+    .map((mistake) => mistake.due)
+    .filter((day) => day > today)
+    .sort()[0];
   const running = asked.length > 0 && !result;
 
   async function begin() {
@@ -51,20 +55,19 @@ export function Review() {
           <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 5l7 7-7 7" />
           </svg>
-          مكتبي
+          {t("مكتبي")}
         </Link>
-        <h1 className="font-display">مراجعة أخطائك</h1>
+        <h1 className="font-display">{t("مراجعة أخطائك")}</h1>
       </div>
-
       {result ? (
         <QuizResult asked={asked} result={result} mode="review">
           {due.length > 0 && (
             <button type="button" className="button button-blue" onClick={begin}>
-              أكمل المراجعة
+              {t("أكمل المراجعة")}
             </button>
           )}
           <Link href={DESK} className={`button ${due.length > 0 ? "button-quiet" : "button-blue"}`}>
-            ارجع إلى مكتبي
+            {t("ارجع إلى مكتبي")}
           </Link>
         </QuizResult>
       ) : running ? (
@@ -73,18 +76,20 @@ export function Review() {
         <div className="quiz-panel quiz-ready">
           {!ready ? null : due.length > 0 ? (
             <>
-              <p>
-                كل سؤال أخطأت فيه يعود بعد يوم، ثم بعد 3 أيام، ثم بعد أسبوع. أجب عنه صحيحًا في المرات الثلاث، فيخرج من القائمة.
-              </p>
+              <p>{t("كل سؤال أخطأت فيه يعود بعد يوم، ثم بعد 3 أيام، ثم بعد أسبوع. أجب عنه صحيحًا في المرات الثلاث، فيخرج من القائمة.")}</p>
               <button type="button" className="button button-blue quiz-start" onClick={begin}>
-                ابدأ المراجعة
+                {t("ابدأ المراجعة")}
               </button>
             </>
           ) : (
             <>
-              <p>{next ? `لا أخطاء للمراجعة اليوم. موعدك القادم ${dayLabel(next)}.` : "ليس عندك أخطاء محفوظة. حين تخطئ في اختبار، نحفظ السؤال هنا ونعيده عليك في وقته."}</p>
+              <p>
+                {next
+                  ? t("لا أخطاء للمراجعة اليوم. موعدك القادم {day}.", { day: dayLabel(next, t.lang) })
+                  : t("ليس عندك أخطاء محفوظة. حين تخطئ في اختبار، نحفظ السؤال هنا ونعيده عليك في وقته.")}
+              </p>
               <Link href={DESK} className="button button-blue quiz-start">
-                ارجع إلى مكتبي
+                {t("ارجع إلى مكتبي")}
               </Link>
             </>
           )}

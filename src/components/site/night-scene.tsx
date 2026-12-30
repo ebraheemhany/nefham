@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { Link, useT } from "@/i18n/client";
 import { useState, type ReactNode } from "react";
 import { Render } from "@/components/home/render";
 import { BOOK } from "@/lib/site";
@@ -9,6 +9,7 @@ import { Stars } from "./stars";
 
 /** The end of the page: a desk at night, with a lamp the visitor can switch off. */
 export function NightScene({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
+  const t = useT();
   const [lit, setLit] = useState(true);
   const toggle = () => setLit(!lit);
 
@@ -20,26 +21,24 @@ export function NightScene({ children, compact = false }: { children: ReactNode;
         <Render name="cloud" sizes="300px" className="night-cloud night-cloud-2" />
         <Image src="/night/moon.webp" alt="" width={480} height={480} sizes="180px" className="moon" />
       </div>
-
       {!compact && (
         <>
           <div className="shell night-copy" aria-live="polite">
             <div key={String(lit)}>
-              <h2 className="font-display">{lit ? "جاهز لدرسك القادم؟" : "تصبح على خير"}</h2>
-              <p>{lit ? "اختر صفّك وابدأ بأول درس، أو احجز حصة مع معلّم." : "خذ قسطًا من الراحة. دروسك هنا حين تعود."}</p>
+              <h2 className="font-display">{lit ? t("جاهز لدرسك القادم؟") : t("تصبح على خير")}</h2>
+              <p>{lit ? t("اختر صفّك وابدأ بأول درس، أو احجز حصة مع معلّم.") : t("خذ قسطًا من الراحة. دروسك هنا حين تعود.")}</p>
             </div>
           </div>
           <div className="night-actions">
             <Link href="/#curriculum" className="button button-sun">
-              اختر صفّك
+              {t("اختر صفّك")}
             </Link>
             <Link href={BOOK} className="button button-glass">
-              احجز حصة
+              {t("احجز حصة")}
             </Link>
           </div>
         </>
       )}
-
       <div className="desk-window">
         <div className="desk">
           <span aria-hidden className="desk-glow" />
@@ -49,11 +48,10 @@ export function NightScene({ children, compact = false }: { children: ReactNode;
           <button type="button" tabIndex={-1} aria-hidden className="lamp-area" onClick={toggle} />
           <button type="button" className="lamp-switch" onClick={toggle}>
             <i aria-hidden />
-            {lit ? "أطفئ المصباح" : "أضئ المصباح"}
+            {lit ? t("أطفئ المصباح") : t("أضئ المصباح")}
           </button>
         </div>
       </div>
-
       {children}
     </footer>
   );

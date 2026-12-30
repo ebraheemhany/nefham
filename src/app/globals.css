@@ -3,7 +3,7 @@
 @theme inline {
   --font-sans: var(--font-plex), "Segoe UI", Tahoma, sans-serif;
   --font-display: var(--font-alexandria), var(--font-plex), sans-serif;
-  --font-hand: var(--font-ruqaa), var(--font-plex), sans-serif;
+  --font-hand: var(--font-ruqaa), var(--font-caveat), var(--font-plex), sans-serif;
 }
 
 @theme {
@@ -28,9 +28,23 @@
 @property --n2 { syntax: "<color>"; inherits: true; initial-value: #3d9fe3; }
 
 @layer base {
+  /* The page runs from right to left in Arabic and from left to right in the other languages.
+     Most rules say start and end; these are for those that cannot, such as gradients and tilts. */
   html {
+    --dir: rtl;
+    --start: right;
+    --end: left;
+    --way: 1;
     scroll-behavior: smooth;
     scroll-padding-top: 1.5rem;
+  }
+
+  html[dir="ltr"] {
+    --dir: ltr;
+    --start: left;
+    --end: right;
+    --way: -1;
+    --font-hand: var(--font-caveat), var(--font-ruqaa), var(--font-plex), sans-serif;
   }
 
   body {
@@ -110,6 +124,20 @@
     font-weight: 700;
     white-space: nowrap;
     transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+  }
+
+  /* Longer words: two short lines rather than one past the edge. */
+  html[dir="ltr"] .button:not(.button-small) {
+    white-space: normal;
+    line-height: 1.35;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  @media (max-width: 23.99rem) {
+    html[dir="ltr"] .button {
+      padding-inline: 1.25rem;
+    }
   }
 
   .button:not(:disabled):hover {
@@ -209,6 +237,17 @@
     transform: translateX(3px);
   }
 
+  /* Back and next arrows are drawn for Arabic. */
+  html[dir="ltr"] :is(.back-link, .next-lesson) svg {
+    scale: -1 1;
+  }
+
+  /* Latin letters have no marks above and below them, so their lines sit closer. */
+  html[dir="ltr"] :is(h1, h2, h3).font-display {
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+  }
+
   /* ---------- Header ---------- */
   .site-header {
     position: absolute;
@@ -226,6 +265,46 @@
 
   .nav-link:hover {
     color: var(--color-sun);
+  }
+
+  .main-nav {
+    display: none;
+  }
+
+  .main-nav ul {
+    display: flex;
+    gap: 2.25rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  html[dir="ltr"] .main-nav ul {
+    gap: clamp(1rem, 1.9vw, 2.25rem);
+  }
+
+  .sign-in {
+    white-space: nowrap;
+  }
+
+  @media (min-width: 64rem) {
+    html[dir="rtl"] .main-nav {
+      display: block;
+    }
+
+    html[dir="rtl"] .small-nav {
+      display: none;
+    }
+  }
+
+  /* The words are longer in these languages. */
+  @media (min-width: 80rem) {
+    .main-nav {
+      display: block;
+    }
+
+    .small-nav {
+      display: none;
+    }
   }
 
   .menu-button {
@@ -262,7 +341,7 @@
   /* ---------- Lists to choose from ---------- */
   .pick {
     min-width: 0;
-    direction: rtl;
+    direction: var(--dir);
   }
 
   .pick-label {
@@ -378,7 +457,7 @@
     box-shadow: 0 50px 90px -30px rgb(6 26 80 / 0.65), 0 12px 30px -14px rgb(6 26 80 / 0.4), 0 0 0 1px rgb(11 99 196 / 0.1);
     scrollbar-color: #a9cde5 transparent;
     scrollbar-width: thin;
-    transform-origin: 85% var(--from, 0%);
+    transform-origin: calc(50% + 35% * var(--way)) var(--from, 0%);
   }
 
   .pick-panel:popover-open:not([data-placed="true"]) {
@@ -894,11 +973,12 @@
     animation-composition: add;
   }
 
-  .obj-flask { top: -4%; left: 7%; width: 14%; }
+  .obj-flask { top: -4%; inset-inline-end: 7%; width: 14%; }
+  /* These two sit on the letters of the logo, which reads the same way in every language. */
   .obj-books { top: 53%; left: 28%; width: 15.5%; }
-  .obj-cap { top: 0; left: 41.5%; width: 15.5%; rotate: -4deg; }
-  .obj-atom { top: -5%; right: 3%; width: 13.5%; }
-  .obj-globe { top: 37%; right: 6%; width: 16.5%; }
+  .obj-cap { top: 0; inset-inline-end: 41.5%; width: 15.5%; rotate: -4deg; }
+  .obj-atom { top: -5%; inset-inline-start: 3%; width: 13.5%; }
+  .obj-globe { top: 37%; inset-inline-start: 6%; width: 16.5%; }
   .obj-pencil { top: 5%; left: 25%; width: 10.5%; }
 
   .cloud {
@@ -907,20 +987,20 @@
 
   .scene .cloud-far {
     top: 30%;
-    left: -3%;
+    inset-inline-end: -3%;
     width: 22%;
     opacity: 0.55;
   }
 
   .scene .cloud-right {
-    right: -18%;
+    inset-inline-start: -18%;
     bottom: -20%;
     width: 46%;
   }
 
   .scene .cloud-left {
     bottom: -18%;
-    left: -17%;
+    inset-inline-end: -17%;
     width: 48%;
   }
 
@@ -938,15 +1018,15 @@
       width: 118%;
     }
 
-    .obj-flask { top: 5%; left: 2%; width: 26%; }
-    .obj-cap { top: 3%; left: 35%; width: 30%; }
-    .obj-atom { top: 4%; right: 0; width: 24%; }
-    .obj-books { top: 53%; left: 13%; width: 31%; }
-    .obj-globe { top: 49%; right: 6%; width: 32%; }
+    .obj-flask { top: 5%; inset-inline-end: 2%; width: 26%; }
+    .obj-cap { top: 3%; inset-inline-end: 35%; width: 30%; }
+    .obj-atom { top: 4%; inset-inline-start: 0; width: 24%; }
+    .obj-books { top: 53%; left: auto; inset-inline-end: 13%; width: 31%; }
+    .obj-globe { top: 49%; inset-inline-start: 6%; width: 32%; }
     .obj-pencil { display: none; }
 
-    .scene .cloud-right { right: -40%; bottom: -3%; width: 90%; }
-    .scene .cloud-left { bottom: -5%; left: -45%; width: 95%; }
+    .scene .cloud-right { inset-inline-start: -40%; bottom: -3%; width: 90%; }
+    .scene .cloud-left { bottom: -5%; inset-inline-end: -45%; width: 95%; }
   }
 
   /* ---------- Picker ---------- */
@@ -1117,7 +1197,7 @@
     margin-top: 1.5rem;
     padding: 1.5rem clamp(1.25rem, 2.5vw, 2rem);
     border-radius: 1.6rem;
-    background: linear-gradient(100deg, #1277d3, #0a4a9e);
+    background: linear-gradient(calc(180deg - 80deg * var(--way)), #1277d3, #0a4a9e);
     color: white;
   }
 
@@ -1501,12 +1581,12 @@
     flex: 1;
     height: 0.4rem;
     border-radius: 999px;
-    background: linear-gradient(to left, var(--color-leaf) 50%, #c9e1f2 50%) 0 0 / 200% 100%;
+    background: linear-gradient(to var(--end), var(--color-leaf) 50%, #c9e1f2 50%) calc(50% - 50% * var(--way)) 0 / 200% 100%;
     transition: background-position 0.5s;
   }
 
   .practice-steps i[data-on="true"] {
-    background-position: 100% 0;
+    background-position: calc(50% + 50% * var(--way)) 0;
   }
 
   .equation {
@@ -1716,7 +1796,7 @@
     align-items: center;
     padding: clamp(2.5rem, 6vw, 5rem) clamp(1.25rem, 5vw, 4.5rem);
     border-radius: 2.75rem;
-    background: radial-gradient(44rem 30rem at 12% 60%, rgb(120 218 255 / 0.75), transparent 70%), linear-gradient(120deg, #0a4a9e, #1277d3);
+    background: radial-gradient(44rem 30rem at calc(50% - 38% * var(--way)) 60%, rgb(120 218 255 / 0.75), transparent 70%), linear-gradient(calc(180deg - 60deg * var(--way)), #0a4a9e, #1277d3);
     box-shadow: 0 60px 90px -50px rgb(10 74 158 / 0.8);
   }
 
@@ -1751,7 +1831,7 @@
   .board-headset {
     position: absolute;
     top: -6.5rem;
-    left: clamp(-3.5rem, -3vw, -0.5rem);
+    inset-inline-end: clamp(-3.5rem, -3vw, -0.5rem);
     width: clamp(7rem, 13vw, 11.5rem);
     height: auto;
     filter: drop-shadow(0 22px 18px rgb(5 30 75 / 0.4));
@@ -1820,7 +1900,8 @@
   .cursor {
     position: absolute;
     padding: 0.15rem 0.9rem;
-    border-radius: 0.2rem 999px 999px 999px;
+    border-radius: 999px;
+    border-start-end-radius: 0.2rem;
     font-family: var(--font-sans);
     font-size: 1rem;
     font-weight: 700;
@@ -1832,14 +1913,32 @@
 
   .cursor-teacher {
     top: 0.4rem;
-    right: calc(100% + 0.75rem);
+    inset-inline-start: calc(100% + 0.75rem);
     background: var(--color-coral);
     color: var(--color-navy);
   }
 
+  /* The note is longer in these languages, so the tag sits above its end. */
+  html[dir="ltr"] .cursor-teacher {
+    top: auto;
+    bottom: calc(100% - 0.35rem);
+    inset-inline: auto -0.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    html[dir="ltr"] .cursor-teacher {
+      inset-inline-end: -2.25rem;
+    }
+  }
+
+  html[dir="ltr"] .board-note {
+    font-size: clamp(1.9rem, 3.2vw, 2.5rem);
+    line-height: 1.15;
+  }
+
   .cursor-student {
     top: calc(100% - 0.4rem);
-    right: 60%;
+    inset-inline-start: 60%;
     background: var(--color-sky);
     animation-delay: -2s;
   }
@@ -1920,7 +2019,7 @@
     gap: 1rem 3rem;
     padding: clamp(2rem, 5vw, 4rem) clamp(1.5rem, 5vw, 4.5rem);
     border-radius: 2.75rem;
-    background: radial-gradient(30rem 24rem at 14% 50%, #fff3c4, transparent 70%), linear-gradient(120deg, #ffc21a, #ffdb62);
+    background: radial-gradient(30rem 24rem at calc(50% - 36% * var(--way)) 50%, #fff3c4, transparent 70%), linear-gradient(calc(180deg - 60deg * var(--way)), #ffc21a, #ffdb62);
     box-shadow: 0 60px 80px -55px rgb(190 128 0 / 0.9);
   }
 
@@ -1969,13 +2068,13 @@
 
   .exam-cloud-1 {
     top: 16%;
-    right: 2%;
+    inset-inline-start: 2%;
     width: 38%;
   }
 
   .exam-cloud-2 {
     bottom: 2%;
-    left: 0;
+    inset-inline-end: 0;
     width: 52%;
   }
 
@@ -2084,13 +2183,13 @@
 
   .night-cloud-1 {
     top: 3rem;
-    right: -4%;
+    inset-inline-start: -4%;
     width: clamp(15rem, 27vw, 28rem);
   }
 
   .night-cloud-2 {
     top: 6.5rem;
-    left: 6%;
+    inset-inline-end: 6%;
     width: clamp(8rem, 15vw, 16rem);
     opacity: 0.85;
   }
@@ -2098,7 +2197,7 @@
   .moon {
     position: absolute;
     top: 14rem;
-    left: 10%;
+    inset-inline-end: 10%;
     width: clamp(5rem, 9vw, 8.5rem);
     height: auto;
     filter: drop-shadow(0 0 2.5rem rgb(255 226 150 / 0.55));
@@ -2117,6 +2216,11 @@
     font-size: clamp(2rem, 5.4vw, 4rem);
     font-weight: 800;
     line-height: 1.4;
+  }
+
+  html[dir="ltr"] .night-copy h2 {
+    font-size: clamp(1.9rem, 4vw, 3.1rem);
+    line-height: 1.2;
   }
 
   .night-copy p {
@@ -2240,6 +2344,15 @@
     transform: translateX(-1.2rem);
   }
 
+  html[dir="ltr"] .lamp-switch i::after {
+    right: auto;
+    left: 0.2rem;
+  }
+
+  html[dir="ltr"] .night[data-lamp="on"] .lamp-switch i::after {
+    transform: translateX(1.2rem);
+  }
+
   .desk-body {
     position: relative;
     padding-block: 2.5rem 2.25rem;
@@ -2351,6 +2464,95 @@
     color: #b9cdea;
   }
 
+  /* ---------- The site's languages ---------- */
+  /* On phones they are in the menu. */
+  .lang-pick {
+    display: none;
+  }
+
+  .lang-pick .pick-button {
+    min-height: 2.75rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 0.9rem;
+  }
+
+  .lang-pick .pick-value {
+    display: none;
+  }
+
+  .menu-langs,
+  .desk-foot .desk-langs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .menu-langs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 0.75rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid #d5e6f3;
+  }
+
+  :is(.menu-langs, .desk-langs) a {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    padding: 0.2rem 0.9rem;
+    padding-inline-start: 0.55rem;
+    border-radius: 0.9rem;
+    font-weight: 700;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  :is(.menu-langs, .desk-langs) img {
+    width: 1.9rem;
+    height: auto;
+  }
+
+  .menu-langs a {
+    background: #eef6fc;
+  }
+
+  .menu-langs a[aria-current] {
+    background: var(--color-deep);
+    color: white;
+  }
+
+  .desk-foot .desk-langs {
+    flex-basis: 100%;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgb(190 215 255 / 0.22);
+  }
+
+  .desk-langs a {
+    background: rgb(190 215 255 / 0.12);
+  }
+
+  .desk-foot .desk-langs a:hover {
+    background: rgb(190 215 255 / 0.24);
+    color: white;
+  }
+
+  .desk-foot .desk-langs a[aria-current] {
+    background: white;
+    color: var(--color-deep);
+  }
+
+  @media (min-width: 48rem) {
+    .lang-pick {
+      display: block;
+    }
+  }
+
+  @media (min-width: 88rem) {
+    html:is([lang="ar"], [lang="en"]) .lang-pick .pick-value {
+      display: block;
+    }
+  }
+
   .soon {
     display: grid;
     min-height: 88vh;
@@ -2420,7 +2622,7 @@
 
     .moon {
       top: 18.5rem;
-      left: 11%;
+      inset-inline-end: 11%;
     }
 
     .night-cloud-2 {

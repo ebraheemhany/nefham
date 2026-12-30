@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { invite, removeMember } from "@/app/admin/actions";
+import { invite, removeMember } from "@/app/[lang]/admin/actions";
 import { useConfirm } from "@/components/site/confirm";
 
 type Member = { id: string; name: string; email: string };

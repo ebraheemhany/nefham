@@ -3,6 +3,7 @@
  * Both sides repair what they receive and merge it the same way, so two devices
  * can work apart and still end up with the same data.
  */
+import { isLang } from "@/i18n/config";
 import { countries, type CountryId, type SubjectArt } from "@/data/curriculum";
 import type { Bit, Line, Question } from "@/data/questions";
 import type { FractionValue } from "@/data/lesson-content";
@@ -54,7 +55,7 @@ export const KEEP = { days: 370, mistakes: 200, results: 100, marks: 10, lessons
 const LEARNED_FOR = 45 * 24 * 60 * 60 * 1000;
 
 export const EMPTY_STUDY: Study = { epoch: 0, home: null, plan: null, homeAt: 0, planAt: 0, days: [], marks: {}, touched: {}, finished: {}, mistakes: [], results: [] };
-export const mistakeKey = ({ question }: { question: Question }) => JSON.stringify([question.prompt, question.table ?? null, question.options[question.answer]]);
+export const mistakeKey = ({ question }: { question: Question }) => JSON.stringify([question.prompt, question.say?.text ?? question.table ?? null, question.options[question.answer]]);
 
 /* ---------- Repair: whatever comes in, only well-formed data goes on ---------- */
 const record = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
@@ -64,19 +65,26 @@ const whole = (value: unknown, low: number, high: number, other = low) => (typeo
 /** Not in the future, so that a wrong clock cannot win every merge. */
 const moment = (value: unknown) => Math.min(whole(value, 0, Number.MAX_SAFE_INTEGER), Date.now() + 5 * 60 * 1000);
 const isDay = (value: unknown): value is string => typeof value === "string" && /^20\d{2}-\d{2}-\d{2}$/.test(value);
-const isLesson = (value: string) => /^\/learn\/[a-z]{2,4}\/[a-z0-9]{1,6}\/[a-z]{3,12}\/\d{1,2}-\d{1,2}$/.test(value);
-const isPath = (value: string) => /^\/learn\/[a-z]{2,4}\/[a-z0-9]{1,6}\/[a-z]{3,12}$/.test(value) || value === "/me/review";
+/** A school lesson, or a step of a skills course such as /skills/programming/3. */
+const isLesson = (value: string) => /^\/skills\/[a-z]{2,16}\/[a-z0-9-]{1,24}$/.test(value) || /^\/learn\/[a-z]{2,4}\/[a-z0-9]{1,6}\/[a-z]{3,12}\/\d{1,2}-\d{1,2}$/.test(value);
+const isPath = (value: string) => /^\/learn\/[a-z]{2,4}\/[a-z0-9]{1,6}\/[a-z]{3,12}$/.test(value) || /^\/skills\/[a-z]{2,16}$/.test(value) || value === "/me/review";
 
 const isFraction = (value: unknown): value is FractionValue => Array.isArray(value) && value.length === 2 && value.every((part) => typeof part === "number");
 const isTerm = (value: unknown) => (typeof value === "string" && value.length <= 60) || typeof value === "number" || isFraction(value);
 const isBit = (value: unknown): value is Bit => (typeof value === "string" && value.length <= 600) || isFraction(value) || (Array.isArray(record(value).sum) && (record(value).sum as unknown[]).length <= 20 && (record(value).sum as unknown[]).every(isTerm));
 const isLine = (value: unknown): value is Line => (typeof value === "string" && value.length <= 600) || (Array.isArray(value) && value.length <= 12 && value.every(isBit));
 function readQuestion(value: unknown): Question | null {
-  const { prompt, options, answer, why, table, ltr } = record(value);
+  const { prompt, options, answer, why, table, ltr, lang, say, after } = record(value);
+  const spoken = (item: unknown) => {
+    const { text: words, lang } = record(item);
+    return typeof words === "string" && words.length <= 200 && typeof lang === "string" && /^[a-z]{2}-[A-Z]{2}$/.test(lang) ? { text: words, lang } : null;
+  };
+  const aloud = spoken(say);
+  const later = spoken(after);
   if (!isLine(prompt) || !isLine(why) || !Array.isArray(options) || options.length < 2 || options.length > 6 || !options.every(isLine)) return null;
   if (typeof answer !== "number" || !(answer in options)) return null;
   const rows = Array.isArray(table) && table.length <= 8 && table.every((row) => Array.isArray(row) && row.length <= 8 && row.every((cell) => typeof cell === "string" && cell.length <= 60)) ? (table as string[][]) : null;
-  return { prompt, options, answer, why, ...(rows ? { table: rows } : {}), ...(ltr === true ? { ltr: true } : {}) };
+  return { prompt, options, answer, why, ...(rows ? { table: rows } : {}), ...(ltr === true ? { ltr: true } : {}), ...(isLang(lang) && lang !== "ar" ? { lang } : {}), ...(aloud ? { say: aloud } : {}), ...(later ? { after: later } : {}) };
 }
 
 function readHome(value: unknown): Home | null {
