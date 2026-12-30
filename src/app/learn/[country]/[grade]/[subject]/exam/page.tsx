@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Exam } from "@/components/quiz/exam";
-import { bankOf } from "@/data/questions";
+import { bankOf, sizeOf } from "@/data/questions";
 import { hasBank } from "@/data/questions/available";
 import { allCourses, findCourse, type Course } from "@/lib/course";
 import { bookPath, examPath } from "@/lib/site";
@@ -56,7 +56,7 @@ export default async function ExamPage({ params }: Props) {
   }
 
   const units = course.units
-    .map((unit) => ({ number: unit.number, title: unit.title, lessons: unit.lessons.filter((lesson) => bank[lesson.id]).map(({ id, title, href }) => ({ id, title, href })) }))
+    .map((unit) => ({ number: unit.number, title: unit.title, lessons: unit.lessons.filter((lesson) => bank[lesson.id]).map(({ id, title, href }) => ({ id, title, href, size: sizeOf(bank[id]) })) }))
     .filter((unit) => unit.lessons.length > 0);
 
   return (

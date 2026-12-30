@@ -31,6 +31,21 @@ BOOKING_WEBHOOK_URL=https://example.com/webhook/bookings
 
 Without it, `npm run dev` keeps requests in `.data/bookings.jsonl` (ignored by git, because it holds names and phone numbers), and a production build tells visitors that booking is not open yet.
 
+## Accounts
+
+Students keep their plan, results and mistakes in their account, and parents follow them with a code. Development needs no setup: the database is a file in `.data` (ignored by git), and password messages are written to `.data/mail.jsonl`.
+
+A production build opens accounts only when `DATABASE_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` are set:
+
+```bash
+DATABASE_URL=libsql://your-database.example    # a libSQL server such as Turso, or file:/path/on/a/lasting/disk.db
+DATABASE_AUTH_TOKEN=...                        # for a remote database
+BETTER_AUTH_SECRET=...                         # openssl rand -base64 32
+BETTER_AUTH_URL=https://your-site.example
+```
+
+"Forgot password" also needs a mail service: set `RESEND_API_KEY` and `MAIL_FROM`. The tables are created on the first request.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

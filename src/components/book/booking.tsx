@@ -7,7 +7,8 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useTra
 import { sendBooking } from "@/app/book/actions";
 import { Render } from "@/components/home/render";
 import { Stars } from "@/components/site/stars";
-import { countries, type CountryId, type Grade, type SubjectArt } from "@/data/curriculum";
+import { CodePick, CountryPick, GradePick, LessonPick } from "@/components/site/school-picks";
+import { countries, type CountryId, type SubjectArt } from "@/data/curriculum";
 import {
   bookingErrors, fullPhone, hourLabel, isCountry, lessonChoices, needs, NOTE_LIMIT, places,
   type BookingErrors, type BookingField, type BookingRequest, type NeedId,
@@ -47,15 +48,6 @@ function Address({ onRead }: { onRead: (query: string) => void }) {
 
 /** The light outside at that hour. */
 const phaseOf = (hour: number) => (hour <= 16 ? "day" : hour === 17 ? "golden" : hour === 18 ? "sunset" : hour === 19 ? "dusk" : "night");
-
-const stagesOf = (grades: Grade[]) => {
-  const stages: { label?: string; grades: Grade[] }[] = [];
-  for (const grade of grades) {
-    if (grade.stage || stages.length === 0) stages.push({ label: grade.stage, grades: [] });
-    stages[stages.length - 1].grades.push(grade);
-  }
-  return stages;
-};
 
 function FieldError({ field, errors }: { field: BookingField; errors: BookingErrors }) {
   return errors[field] ? (
@@ -225,38 +217,12 @@ export function Booking({ footer }: { footer: ReactNode }) {
                   ماذا تريد أن تفهم؟
                 </h2>
                 <div className="field-row">
-                  <label className="field">
-                    <span>الدولة</span>
-                    <select value={country.id} onChange={(e) => setPicked({ ...current, country: e.target.value as CountryId, lesson: "" })}>
-                      {countries.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.id === "intl" ? "منهج دولي" : item.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span>{country.id === "intl" ? "الشهادة" : "الصف"}</span>
-                    <select value={grade.slug} onChange={(e) => setPicked({ ...current, grade: e.target.value, lesson: "" })}>
-                      {stagesOf(country.grades).map((stage) =>
-                        stage.label ? (
-                          <optgroup key={stage.label} label={stage.label}>
-                            {stage.grades.map((item) => (
-                              <option key={item.slug} value={item.slug}>
-                                {item.name}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ) : (
-                          stage.grades.map((item) => (
-                            <option key={item.slug} value={item.slug}>
-                              {item.name}
-                            </option>
-                          ))
-                        ),
-                      )}
-                    </select>
-                  </label>
+                  <div className="field">
+                    <CountryPick value={country.id} onChange={(id) => setPicked({ ...current, country: id, lesson: "" })} />
+                  </div>
+                  <div className="field">
+                    <GradePick country={country} value={grade.slug} onChange={(slug) => setPicked({ ...current, grade: slug, lesson: "" })} />
+                  </div>
                 </div>
 
                 <div role="radiogroup" aria-label="المادة" className="book-subjects">
@@ -269,21 +235,9 @@ export function Booking({ footer }: { footer: ReactNode }) {
                   ))}
                 </div>
 
-                <label className="field">
-                  <span>الدرس</span>
-                  <select value={current.lesson} onChange={(e) => setPicked({ ...current, lesson: e.target.value })}>
-                    <option value="">لم أحدّد درسًا بعينه</option>
-                    {units.map((unit) => (
-                      <optgroup key={unit.title} label={unit.title}>
-                        {unit.lessons.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.title}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </label>
+                <div className="field">
+                  <LessonPick units={units} value={current.lesson} onChange={(id) => setPicked({ ...current, lesson: id })} />
+                </div>
 
                 <div role="radiogroup" aria-label="ما الذي تحتاج إليه؟" className="needs">
                   {needs.map((item) => (
@@ -343,21 +297,7 @@ export function Booking({ footer }: { footer: ReactNode }) {
                 <div className="field">
                   <label htmlFor="booking-phone">رقم واتساب ولي الأمر</label>
                   <div className="phone">
-                    <select
-                      aria-label="رمز الدولة"
-                      value={code}
-                      onChange={(e) => {
-                        const next = e.target.value as CountryId;
-                        edit("phone", () => setPhoneCountry(next));
-                      }}
-                    >
-                      {countries.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {/* The mark keeps the plus sign on the left of the number. */}
-                          {item.id === "intl" ? "رقم دولي آخر" : `${item.label} \u200e${places[item.id].code}`}
-                        </option>
-                      ))}
-                    </select>
+                    <CodePick value={code} onChange={(id) => edit("phone", () => setPhoneCountry(id))} />
                     <input
                       id="booking-phone"
                       type="tel"

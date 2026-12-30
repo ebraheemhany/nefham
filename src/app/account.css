@@ -1,0 +1,522 @@
+/* Signing in and up, the student's account panel, and the family page. */
+@layer components {
+  .account {
+    position: relative;
+    min-height: 100vh;
+    padding-block: 6.75rem 5rem;
+  }
+
+  .account-grid {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .account-side h1,
+  .family-hero h1 {
+    font-size: clamp(2.2rem, 5vw, 4rem);
+    font-weight: 800;
+    line-height: 1.4;
+    text-wrap: balance;
+    text-shadow: 0 4px 30px rgb(7 48 110 / 0.35);
+  }
+
+  .account-side p,
+  .family-hero p {
+    max-width: 38ch;
+    margin-top: 0.75rem;
+    font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+    text-wrap: balance;
+  }
+
+  .account-island {
+    width: min(70%, 16rem);
+    margin: 0.5rem auto -2.75rem;
+  }
+
+  .account-island img,
+  .family-hero img,
+  .bag-band img {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 36px 28px rgb(8 62 138 / 0.28));
+    animation:
+      account-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) both,
+      account-float 7s 0.8s ease-in-out infinite alternate;
+    animation-composition: add;
+  }
+
+  .account-panel {
+    position: relative;
+    align-self: center;
+    min-width: 0;
+    padding: clamp(1.5rem, 3.4vw, 2.75rem) clamp(1.1rem, 3.4vw, 2.75rem);
+    border-radius: 2.25rem;
+    background: white;
+    color: var(--color-navy);
+    box-shadow: 0 50px 90px -35px rgb(6 26 80 / 0.55), 0 10px 30px -18px rgb(6 26 80 / 0.4);
+  }
+
+  .account-panel h2 {
+    margin-bottom: 0.75rem;
+    font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .account-wait {
+    min-height: 16rem;
+  }
+
+  .account-field {
+    margin-top: 1.1rem;
+  }
+
+  .account-field label,
+  .account-kinds legend {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-weight: 700;
+  }
+
+  .account-field > div {
+    position: relative;
+  }
+
+  .account-field input,
+  .add-child input {
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.6rem 1.1rem;
+    border: 1.5px solid #7596b5;
+    border-radius: 1.05rem;
+    background: #f7fbfe;
+    font-size: 1.0625rem;
+    color: var(--color-navy);
+    caret-color: var(--color-blue);
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+
+  .account-field input[dir="ltr"] {
+    text-align: left;
+  }
+
+  /* The show button sits at the end of a left-to-right field. */
+  .account-field input[dir="ltr"]:has(+ button) {
+    padding-right: 5.25rem;
+  }
+
+  .account-field input:hover,
+  .add-child input:hover {
+    border-color: var(--color-blue);
+  }
+
+  .account-field input:focus-visible,
+  .add-child input:focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 1px;
+    border-radius: 1.05rem;
+    background: white;
+  }
+
+  .account-field input[aria-invalid="true"] {
+    border-color: #c8321c;
+    background: #fff6f4;
+  }
+
+  .account-field button {
+    position: absolute;
+    inset: 0.35rem 0.35rem 0.35rem auto;
+    min-width: 4.4rem;
+    border-radius: 0.8rem;
+    background: #e3f1fb;
+    font-weight: 700;
+    color: var(--color-deep);
+  }
+
+  .account-field button:focus-visible,
+  .account-panel :focus-visible {
+    outline-color: var(--color-blue);
+  }
+
+  .account-hint {
+    margin-top: 0.4rem;
+    color: var(--color-soft);
+  }
+
+  .account-error {
+    margin-top: 0.4rem;
+    font-weight: 500;
+    color: #b32a15;
+  }
+
+  .account-error:empty,
+  .add-child-done:empty {
+    display: none;
+  }
+
+  .account-message:not(:empty) {
+    margin-top: 1.1rem;
+    padding: 0.75rem 1.1rem;
+    border-radius: 1.05rem;
+    background: #ffece8;
+  }
+
+  .account-kinds {
+    margin-top: 0.5rem;
+  }
+
+  .account-kinds label {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    min-width: 8rem;
+    min-height: 3.25rem;
+    margin-inline-end: 0.5rem;
+    padding-inline: 1.5rem;
+    border-radius: 1.05rem;
+    background: #eef8fe;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .account-kinds label:hover {
+    background: #dcf0fc;
+  }
+
+  .account-kinds label:has(:checked) {
+    background: linear-gradient(#1674d8, #0b5cb8);
+    color: white;
+  }
+
+  .account-forgot {
+    display: inline-block;
+    margin-top: 0.4rem;
+    padding-block: 0.5rem;
+  }
+
+  .account-send {
+    width: 100%;
+    margin-top: 1.4rem;
+    font-size: 1.125rem;
+  }
+
+  .account-send[aria-disabled="true"] {
+    cursor: progress;
+    opacity: 0.75;
+  }
+
+  .account-other {
+    margin-top: 1rem;
+  }
+
+  .account-other a {
+    display: inline-block;
+    padding-block: 0.5rem;
+  }
+
+  .account-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 1.25rem;
+  }
+
+  .account-actions .text-link {
+    min-height: 2.75rem;
+  }
+
+  .account-delete {
+    max-width: 26rem;
+    margin-top: 1rem;
+    padding: 1.25rem;
+    border-radius: 1.4rem;
+    background: #fff1ee;
+  }
+
+  .button-danger {
+    margin-top: 1rem;
+    background: #b32a15;
+    color: white;
+  }
+
+  /* ---------- On the desk ---------- */
+  .bag-band {
+    display: grid;
+    align-items: center;
+    gap: 1rem 3rem;
+    margin-bottom: 3rem;
+    padding: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 5vw, 4rem);
+    border-radius: 2.75rem;
+    background: radial-gradient(34rem 24rem at 88% 60%, rgb(120 218 255 / 0.7), transparent 70%), linear-gradient(240deg, #0a4a9e, #1277d3);
+    box-shadow: 0 60px 90px -50px rgb(10 74 158 / 0.8);
+  }
+
+  .bag-band img {
+    width: min(65%, 16rem);
+    margin: -3.5rem auto 0;
+  }
+
+  .bag-band p {
+    max-width: 48ch;
+    margin-top: 0.5rem;
+    font-size: 1.125rem;
+    color: #e3f4ff;
+    text-wrap: pretty;
+  }
+
+  .my-account {
+    display: grid;
+    gap: 2.5rem clamp(2rem, 5vw, 4.5rem);
+    margin-bottom: 2rem;
+    padding-top: 3rem;
+    border-top: 1px solid #cfe5f4;
+  }
+
+  .my-account h2 {
+    margin-bottom: 0.5rem;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .my-account > div > .button {
+    margin-top: 1rem;
+  }
+
+  .followers {
+    margin-block: 0.25rem 1rem;
+  }
+
+  .followers li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3.25rem;
+    border-bottom: 1px solid #cfe5f4;
+    font-weight: 700;
+  }
+
+  .follow-code {
+    margin-top: 0.75rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 1.4rem;
+    background: #fff3c9;
+  }
+
+  .follow-code strong {
+    display: block;
+    margin-block: 0.25rem;
+    font-size: clamp(1.9rem, 5vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-align: right;
+    user-select: all;
+  }
+
+  .follow-code .account-hint {
+    color: #5e4a12;
+  }
+
+  /* ---------- Family ---------- */
+  .family-hero {
+    position: relative;
+    overflow: hidden;
+    padding-block: 7rem 7.5rem;
+  }
+
+  .family-hero > .shell {
+    display: grid;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .family-hero img {
+    width: min(75%, 20rem);
+    margin-inline: auto;
+  }
+
+  .family {
+    position: relative;
+    display: grid;
+    gap: 1.5rem;
+    margin-top: -5rem;
+    padding-bottom: 2rem;
+  }
+
+  .child,
+  .add-child,
+  .family-note,
+  .family-wait {
+    padding: clamp(1.5rem, 3.4vw, 2.75rem);
+    border-radius: 2.25rem;
+    background: white;
+    box-shadow: 0 50px 80px -42px rgb(11 74 158 / 0.55), 0 0 0 1px rgb(11 99 196 / 0.07);
+  }
+
+  .family-wait {
+    min-height: 16rem;
+  }
+
+  .child h2,
+  .family-note h2 {
+    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .child header p,
+  .child dt,
+  .child-lists p {
+    color: var(--color-soft);
+  }
+
+  .child-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 0 2.5rem;
+    margin-top: 1rem;
+  }
+
+  .child-facts > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.7rem;
+    border-block: 1px solid #dcecf7;
+  }
+
+  .child-facts dd {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+
+  .child-lists {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1.25rem 2.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .child h3 {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .child li {
+    padding-block: 0.2rem;
+  }
+
+  .child footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1.75rem;
+  }
+
+  .child footer .text-link,
+  .followers .text-link {
+    min-height: 2.75rem;
+  }
+
+  .add-child h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .add-child-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .add-child input {
+    flex: 1 1 14rem;
+    width: auto;
+    min-width: 0;
+    max-width: 22rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .add-child input::placeholder {
+    font-weight: 400;
+    color: #5b7493;
+    opacity: 1;
+  }
+
+  .add-child-done {
+    margin-top: 0.6rem;
+    font-weight: 700;
+    color: var(--color-leaf);
+  }
+
+  .parent-account {
+    padding: 1.5rem 0.5rem 0;
+  }
+
+  @media (min-width: 48rem) {
+    .bag-band {
+      grid-template-columns: 1fr 1.7fr;
+    }
+
+    .bag-band img {
+      width: min(100%, 21rem);
+      margin-block: -4rem -1rem;
+    }
+
+    .my-account,
+    .family-hero > .shell {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .family-hero img {
+      width: min(100%, 27rem);
+      margin-block: -2rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .account-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
+      gap: 4rem;
+      min-height: calc(100vh - 13rem);
+    }
+
+    .account-side {
+      align-self: center;
+    }
+
+    .account-island {
+      width: min(100%, 34rem);
+      margin: 0 auto;
+    }
+  }
+}
+
+@keyframes account-in {
+  from {
+    opacity: 0;
+    transform: translateY(3rem) scale(0.92);
+  }
+}
+
+@keyframes account-float {
+  from {
+    transform: translateY(-0.5rem);
+  }
+  to {
+    transform: translateY(0.6rem);
+  }
+}

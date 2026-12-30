@@ -30,6 +30,9 @@ function ask(source: Source, random: Random): Question {
   return { prompt: source.prompt, ...mix(random, right, wrong), why: source.why, ltr: source.ltr };
 }
 
+/** How many different questions a lesson can give: null when they are generated without end. */
+export const sizeOf = (sources: Source[]) => (sources.some((source) => typeof source === "function") ? null : sources.length);
+
 /** The same question with its options in another order, for a second look. */
 export function reshuffle(question: Question, random: Random = Math.random): Question {
   const right = question.options[question.answer];

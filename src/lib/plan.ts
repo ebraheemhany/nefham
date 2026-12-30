@@ -1,7 +1,7 @@
 import type { CountryId, SubjectArt } from "@/data/curriculum";
 import type { Course, Lesson } from "./course";
 import { addDays, parseDay } from "./dates";
-import type { Plan } from "./study";
+import type { Plan } from "./study-doc";
 
 /** 0 is Sunday. */
 const weeks: Record<CountryId, { start: number; off: number[] }> = {

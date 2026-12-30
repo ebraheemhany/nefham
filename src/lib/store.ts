@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 /** One value kept in this browser. Every component that reads it updates together, in every open tab. */
 export function createStore<T>(key: string, empty: T, repair: (saved: unknown) => T) {
   const listeners = new Set<() => void>();
+  const watchers = new Set<() => void>();
   let raw: string | null = null;
   let value = empty;
 
@@ -27,7 +28,8 @@ export function createStore<T>(key: string, empty: T, repair: (saved: unknown) =
     return value;
   }
 
-  function write(change: (current: T) => T) {
+  /** `quiet` is for values that came from the server, which should not be sent back to it. */
+  function write(change: (current: T) => T, quiet = false) {
     const next = change(read());
     try {
       raw = JSON.stringify(next);
@@ -37,6 +39,7 @@ export function createStore<T>(key: string, empty: T, repair: (saved: unknown) =
     }
     value = next;
     listeners.forEach((listener) => listener());
+    if (!quiet) watchers.forEach((watcher) => watcher());
   }
 
   function subscribe(listener: () => void) {
@@ -48,9 +51,15 @@ export function createStore<T>(key: string, empty: T, repair: (saved: unknown) =
     };
   }
 
+  /** Told about changes made in this tab, not about those that arrive from elsewhere. */
+  function watch(watcher: () => void) {
+    watchers.add(watcher);
+    return () => void watchers.delete(watcher);
+  }
+
   /** The saved value, or `empty` while the server's page is being taken over. */
   const useValue = () => useSyncExternalStore(subscribe, read, () => empty);
-  return { read, write, useValue };
+  return { read, write, watch, useValue };
 }
 
 const never = () => () => {};

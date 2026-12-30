@@ -4,14 +4,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Render } from "@/components/home/render";
+import { CountryPick, GradePick } from "@/components/site/school-picks";
 import { countries, type CountryId } from "@/data/curriculum";
 import { hasBank } from "@/data/questions/available";
+import { useAccount } from "@/lib/account";
 import { findCourse, type Course } from "@/lib/course";
 import { dayLabel, isoDay, parseDay, weekdayLabel } from "@/lib/dates";
 import { defaultPlan, planWeek, weekdayOf, weekStart } from "@/lib/plan";
 import { makeReport, period, reportText } from "@/lib/report";
 import { examPath } from "@/lib/site";
-import { forgetEverything, saveHome, savePlan, useFinished, useStudy, type Plan } from "@/lib/study";
+import { forgetEverything, openMistakes, saveHome, savePlan, useFinished, useStudy, type Plan } from "@/lib/study";
+import { AccountPanel } from "./account-panel";
 
 const never = () => () => {};
 /** Empty on the server: only the browser knows which day it is, and what was saved in it. */
@@ -37,7 +40,7 @@ export function Desk() {
   );
   const plan = study.plan ?? defaultPlan(country.id);
   const week = today ? planWeek({ country: country.id, courses, plan, today, finished: study.finished, isFinished }) : [];
-  const due = today ? study.mistakes.filter((mistake) => mistake.due <= today) : [];
+  const due = today ? openMistakes(study).filter((mistake) => mistake.due <= today) : [];
   const now = week.find((item) => item.day === today);
   const gradeName = country.id === "intl" ? grade.name : `${grade.name}، ${country.label}`;
 
@@ -49,27 +52,16 @@ export function Desk() {
             مكتبي
           </h1>
           <div className="desk-grade">
-            <select
-              aria-label="الدولة"
+            <CountryPick
+              quiet
+              tone="glass"
               value={country.id}
-              onChange={(event) => {
-                const next = countries.find((item) => item.id === event.target.value) ?? country;
+              onChange={(id) => {
+                const next = countries.find((item) => item.id === id) ?? country;
                 saveHome({ country: next.id, grade: (next.grades.find((item) => item.slug === grade.slug) ?? next.grades[0]).slug });
               }}
-            >
-              {countries.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.id === "intl" ? "منهج دولي" : item.label}
-                </option>
-              ))}
-            </select>
-            <select aria-label="الصف" value={grade.slug} onChange={(event) => saveHome({ country: country.id, grade: event.target.value })}>
-              {country.grades.map((item) => (
-                <option key={item.slug} value={item.slug}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
+            />
+            <GradePick quiet tone="glass" country={country} value={grade.slug} onChange={(slug) => saveHome({ country: country.id, grade: slug })} />
           </div>
           <ul className="islands" style={{ "--n": courses.length } as CSSProperties}>
             {courses.map((course, i) => {
@@ -150,6 +142,7 @@ export function Desk() {
 
       <Week week={week} today={today} country={country.id} courses={courses} plan={plan} suggested={!study.plan} studied={study.days} />
       {today && <Follow report={makeReport(study, courses, today)} gradeName={gradeName} results={study.results} practise={(href) => (courses.some((course) => href.startsWith(`${course.path}/`) && hasBank(course.subject.id, grade.level)) ? href.replace(/\/([^/]+)$/, "/exam?lesson=$1") : href)} />}
+      <AccountPanel />
     </main>
   );
 }
@@ -260,6 +253,7 @@ function Week({ week, today, country, courses, plan, suggested, studied }: {
 function Follow({ report, gradeName, results, practise }: { report: ReturnType<typeof makeReport>; gradeName: string; results: { day: string; subject: string; path: string; mode: string; right: number; total: number }[]; practise: (lesson: string) => string }) {
   const [copied, setCopied] = useState(false);
   const [sure, setSure] = useState(false);
+  const student = useAccount()?.role === "student";
   const text = reportText(report, gradeName);
   const latest = results.filter((result) => result.mode !== "review").slice(-4).reverse();
   const started = report.answered > 0 || report.finished.length > 0;
@@ -372,10 +366,10 @@ function Follow({ report, gradeName, results, practise }: { report: ReturnType<t
           </div>
         )}
         <div className="follow-data">
-          <p>كل ما في مكتبك محفوظ على هذا الجهاز وحده.</p>
+          <p>{student ? "كل ما في مكتبك محفوظ في حسابك." : "كل ما في مكتبك محفوظ على هذا الجهاز وحده."}</p>
           {sure ? (
             <p role="alert">
-              ستُمسح خطتك ونتائجك وعلامات الدروس.{" "}
+              ستُمسح خطتك ونتائجك وعلامات الدروس{student && "، من حسابك ومن كل أجهزتك"}.{" "}
               <button
                 type="button"
                 className="text-link"

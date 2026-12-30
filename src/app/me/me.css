@@ -38,23 +38,6 @@
     gap: 0.5rem;
   }
 
-  .desk-grade select {
-    min-height: 3rem;
-    max-width: 100%;
-    padding: 0.35rem 1.1rem 0.35rem 2.6rem;
-    border: 1.5px solid rgb(255 255 255 / 0.65);
-    border-radius: 1rem;
-    appearance: none;
-    background: rgb(10 74 158 / 0.45) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") left 0.9rem center / 1.1rem no-repeat;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .desk-grade option {
-    background: white;
-    color: var(--color-navy);
-  }
-
   .islands {
     display: flex;
     flex-wrap: wrap;

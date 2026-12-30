@@ -22,6 +22,9 @@ export const examPath = (country: string, grade: string, subject: string, lesson
 /** The student's desk: plan, mistakes and report. */
 export const DESK = "/me";
 
+/** What a parent sees instead: the students they follow. */
+export const FAMILY = "/family";
+
 export const navLinks = [
   { href: "/#curriculum", label: "المناهج" },
   { href: "/#lesson", label: "جرّب درسًا" },

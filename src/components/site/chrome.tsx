@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { OwnPageLink, SignInLink } from "@/components/account/account-links";
 import { countries } from "@/data/curriculum";
-import { DESK, navLinks, site, socialLinks, SOON } from "@/lib/site";
+import { navLinks, site, socialLinks, SOON } from "@/lib/site";
 import { MobileMenu } from "./mobile-menu";
 import { NightScene } from "./night-scene";
 import { Search } from "./search";
@@ -30,9 +31,8 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-2">
           <Search />
-          <Link href={DESK} className="button button-small button-white desk-link">
-            مكتبي
-          </Link>
+          <SignInLink className="nav-link sign-in" />
+          <OwnPageLink className="button button-small button-white desk-link" />
           <MobileMenu />
         </div>
       </div>
@@ -61,11 +61,17 @@ export function SiteFooter({ compact }: { compact?: boolean }) {
             <section className="drawer drawer-wide">
               <h3 className="font-display">المنصة</h3>
               <ul>
-                {[...navLinks, { href: DESK, label: "مكتبي" }].map((link) => (
+                {navLinks.map((link) => (
                   <li key={link.href}>
                     <Link href={link.href}>{link.label}</Link>
                   </li>
                 ))}
+                <li>
+                  <OwnPageLink />
+                </li>
+                <li>
+                  <SignInLink />
+                </li>
               </ul>
             </section>
             <section className="drawer drawer-social">

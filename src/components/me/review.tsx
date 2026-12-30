@@ -9,14 +9,14 @@ import type { SubjectArt } from "@/data/curriculum";
 import { dayLabel, isoDay } from "@/lib/dates";
 import { DESK } from "@/lib/site";
 import { useInBrowser } from "@/lib/store";
-import { recordRun, useStudy } from "@/lib/study";
+import { openMistakes, recordRun, useStudy } from "@/lib/study";
 
 const AT_ONCE = 10;
 const subjectOf = (lesson: string | undefined) => (lesson?.split("/")[4] ?? "math") as SubjectArt;
 
 /** Brings back earlier mistakes on their day. */
 export function Review() {
-  const { mistakes } = useStudy();
+  const mistakes = openMistakes(useStudy());
   const ready = useInBrowser();
   const [asked, setAsked] = useState<Asked[]>([]);
   const [result, setResult] = useState<Finished | null>(null);

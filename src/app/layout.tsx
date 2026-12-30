@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Alexandria, Aref_Ruqaa, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { StudySync } from "@/components/account/account-links";
 import { SiteHeader } from "@/components/site/chrome";
 import { site } from "@/lib/site";
 import "./globals.css";
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <SiteHeader />
         {children}
+        <StudySync />
       </body>
     </html>
   );

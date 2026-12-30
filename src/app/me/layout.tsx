@@ -1,4 +1,5 @@
 import { SiteFooter } from "@/components/site/chrome";
+import "@/app/account.css";
 import "@/app/quiz.css";
 import "./me.css";
 

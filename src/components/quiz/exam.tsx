@@ -18,7 +18,7 @@ export type ExamCourse = {
   subject: SubjectArt;
   subjectName: string;
   path: string;
-  units: { number: number; title: string; lessons: { id: string; title: string; href: string }[] }[];
+  units: { number: number; title: string; lessons: { id: string; title: string; href: string; size: number | null }[] }[];
 };
 
 const COUNTS = [5, 10, 20];
@@ -37,7 +37,7 @@ function Address({ onRead }: { onRead: (lesson: string | null) => void }) {
 export function Exam({ course }: { course: ExamCourse }) {
   const [lesson, setLesson] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("train");
-  const [count, setCount] = useState(10);
+  const [wanted, setWanted] = useState(10);
   const [units, setUnits] = useState(() => course.units.map((unit) => unit.number));
   const [slow, setSlow] = useState(false);
   const [asked, setAsked] = useState<Asked[]>([]);
@@ -48,10 +48,15 @@ export function Exam({ course }: { course: ExamCourse }) {
 
   const lessons = course.units.flatMap((unit) => unit.lessons.map((item) => ({ ...item, unit: unit.number })));
   const only = lessons.find((item) => item.id === lesson);
+  const chosen = only ? [only] : lessons.filter((item) => units.includes(item.unit));
+  // Written questions run out: never offer more than there are.
+  const most = chosen.reduce((sum, item) => sum + (item.size ?? Infinity), 0);
+  const counts = [...COUNTS.filter((item) => item <= most), ...(most > 0 && most < 20 && !COUNTS.includes(most) ? [most] : [])].slice(0, 3);
+  const count = counts.includes(wanted) ? wanted : (counts.findLast((item) => item <= wanted) ?? counts[0] ?? 0);
   const running = asked.length > 0 && !result;
   const readLesson = useCallback((id: string | null) => {
     setLesson(id);
-    if (id) setCount(5);
+    if (id) setWanted(5);
   }, []);
 
   async function begin() {
@@ -59,7 +64,6 @@ export function Exam({ course }: { course: ExamCourse }) {
     try {
       const { bankOf, draw } = await import("@/data/questions");
       const bank = bankOf(course.subject, course.level);
-      const chosen = only ? [only] : lessons.filter((item) => units.includes(item.unit));
       const drawn = bank ? draw(bank, chosen.map((item) => item.id), count) : [];
       if (drawn.length === 0) return setTrouble(true);
       const byId = new Map(lessons.map((item) => [item.id, item]));
@@ -167,9 +171,9 @@ export function Exam({ course }: { course: ExamCourse }) {
           <fieldset>
             <legend className="font-display">كم سؤالًا؟</legend>
             <div className="quiz-counts">
-              {COUNTS.map((item) => (
+              {counts.map((item) => (
                 <label key={item}>
-                  <input type="radio" name="count" className="sr-only" checked={count === item} onChange={() => setCount(item)} />
+                  <input type="radio" name="count" className="sr-only" checked={count === item} onChange={() => setWanted(item)} />
                   {item}
                 </label>
               ))}

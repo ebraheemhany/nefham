@@ -1,6 +1,6 @@
 import type { Course } from "./course";
 import { addDays, monthLabel, parseDay } from "./dates";
-import type { Study } from "./study";
+import type { Study } from "./study-doc";
 
 export type Report = {
   from: string;

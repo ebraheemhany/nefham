@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { DESK, navLinks } from "@/lib/site";
+import { OwnPageLink, SignInLink } from "@/components/account/account-links";
+import { navLinks } from "@/lib/site";
 
 export function MobileMenu() {
   const [open, setOpen] = useState(false);
@@ -16,13 +17,19 @@ export function MobileMenu() {
       </button>
       <nav id="mobile-menu" aria-label="القائمة الرئيسية" hidden={!open} className="mobile-menu">
         <ul>
-          {[{ href: DESK, label: "مكتبي" }, ...navLinks].map((link) => (
+          <li>
+            <OwnPageLink onClick={() => setOpen(false)} />
+          </li>
+          {navLinks.map((link) => (
             <li key={link.href}>
               <Link href={link.href} onClick={() => setOpen(false)}>
                 {link.label}
               </Link>
             </li>
           ))}
+          <li>
+            <SignInLink onClick={() => setOpen(false)} />
+          </li>
         </ul>
       </nav>
     </div>

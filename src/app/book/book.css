@@ -257,7 +257,7 @@
     gap: 0 1rem;
   }
 
-  .booking-panel :is(select, textarea, input[type="text"], input[type="tel"]) {
+  .booking-panel :is(textarea, input[type="text"], input[type="tel"]) {
     width: 100%;
     min-height: 3.5rem;
     padding: 0.6rem 1.1rem;
@@ -269,26 +269,15 @@
     transition: border-color 0.2s, background-color 0.2s;
   }
 
-  .booking-panel :is(select, textarea, input[type="text"], input[type="tel"]):hover {
+  .booking-panel :is(textarea, input[type="text"], input[type="tel"]):hover {
     border-color: var(--color-blue);
   }
 
-  .booking-panel :is(select, textarea, input[type="text"], input[type="tel"]):focus-visible {
+  .booking-panel :is(textarea, input[type="text"], input[type="tel"]):focus-visible {
     outline: 3px solid var(--color-blue);
     outline-offset: 1px;
     border-radius: 1.05rem;
     background-color: white;
-  }
-
-  .booking-panel select {
-    appearance: none;
-    padding-inline-end: 2.9rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b63c4' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    background-position: left 1rem center;
-    background-repeat: no-repeat;
-    background-size: 1.15rem;
-    text-overflow: ellipsis;
-    cursor: pointer;
   }
 
   .booking-panel textarea {
@@ -769,11 +758,7 @@
     /* The code sits to the left of the number, as numbers are read. */
     .phone {
       direction: ltr;
-      grid-template-columns: 11.5rem minmax(0, 1fr);
-    }
-
-    .phone select {
-      direction: rtl;
+      grid-template-columns: 13.5rem minmax(0, 1fr);
     }
   }
 
