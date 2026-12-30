@@ -1,6 +1,5 @@
 /** What a tutoring request holds, and the rules it must meet. Used by the form and again by the server. */
-import { countries, type CountryId, type Level, type SubjectArt } from "@/data/curriculum";
-import { outlines } from "@/data/outlines";
+import { countries, type CountryId, type SubjectArt } from "@/data/curriculum";
 
 export const needs = [
   { id: "explain", label: "شرح الدرس من البداية" },
@@ -50,13 +49,6 @@ export type BookingRequest = {
 export type BookingField = "lesson" | "day" | "name" | "phone" | "note";
 export type BookingErrors = Partial<Record<BookingField, string>>;
 
-/** Units and lessons to choose from. Ids match the /learn addresses. */
-export const lessonChoices = (subject: SubjectArt, level: Level) =>
-  (outlines[subject][level] ?? []).map((unit, u) => ({
-    title: unit.title,
-    lessons: unit.lessons.map((lesson, l) => ({ id: `${u + 1}-${l + 1}`, title: typeof lesson === "string" ? lesson : lesson.title })),
-  }));
-
 /** Reads Arabic digits too, and drops spaces, dashes, the local leading zero and a repeated country code. */
 export function phoneDigits(phone: string, country: CountryId) {
   const digits = phone
@@ -105,7 +97,7 @@ export function readRequest(input: unknown): BookingRequest | null {
   if (!grade || !subject || !need) return null;
   if (typeof hour !== "number" || !Number.isInteger(hour) || hour < FIRST_HOUR || hour > LAST_HOUR) return null;
   const lesson = text("lesson", 10);
-  if (lesson && !lessonChoices(subject.id, grade.level).some((unit) => unit.lessons.some((l) => l.id === lesson))) return null;
+  if (lesson && !/^\d{1,2}-\d{1,2}$/.test(lesson)) return null;
   return {
     country, grade: grade.slug, subject: subject.id, lesson, need: need.id, hour, phoneCountry,
     note: text("note", NOTE_LIMIT + 1), day: text("day", 10), name: text("name", 61), phone: text("phone", 30),

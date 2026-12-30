@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Exam } from "@/components/quiz/exam";
-import { bankOf, sizeOf } from "@/data/questions";
-import { hasBank } from "@/data/questions/available";
-import { allCourses, findCourse, type Course } from "@/lib/course";
+import { allCourses, hasQuestions, type Course } from "@/lib/course";
+import { getCourse, questionCount } from "@/lib/server/content";
 import { bookPath, examPath } from "@/lib/site";
 import "@/app/quiz.css";
 
@@ -14,11 +13,14 @@ type Props = PageProps<"/learn/[country]/[grade]/[subject]/exam">;
 export const instant = false;
 export const ensureStatic = "navigation";
 
-const isReady = (course: Course | null) => Boolean(course && hasBank(course.subject.id, course.grade.level));
-export const generateStaticParams = () => allCourses().filter((params) => isReady(findCourse(params)));
+const isReady = (course: Course | null) => Boolean(course?.lessons.some(hasQuestions));
+export async function generateStaticParams() {
+  const courses = await Promise.all(allCourses().map(async (params) => ({ params, course: await getCourse(params) })));
+  return courses.filter(({ course }) => isReady(course)).map(({ params }) => params);
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const course = findCourse(await params);
+  const course = await getCourse(await params);
   if (!course) return {};
   const { subject, grade, country } = course;
   return {
@@ -28,13 +30,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ExamPage({ params }: Props) {
-  const course = findCourse(await params);
+  const course = await getCourse(await params);
   if (!course) notFound();
   const { country, grade, subject, path } = course;
-  const bank = bankOf(subject.id, grade.level);
 
-  if (!bank) {
-    const ready = grade.subjects.filter((item) => hasBank(item.id, grade.level));
+  if (!isReady(course)) {
+    const others = await Promise.all(grade.subjects.map(async (item) => ({ item, ready: isReady(await getCourse({ country: country.id, grade: grade.slug, subject: item.id })) })));
+    const ready = others.filter((other) => other.ready).map(({ item }) => item);
     return (
       <main className="soon sky">
         <div className="shell">
@@ -56,12 +58,16 @@ export default async function ExamPage({ params }: Props) {
   }
 
   const units = course.units
-    .map((unit) => ({ number: unit.number, title: unit.title, lessons: unit.lessons.filter((lesson) => bank[lesson.id]).map(({ id, title, href }) => ({ id, title, href, size: sizeOf(bank[id]) })) }))
+    .map(({ number, title, lessons }) => ({
+      number,
+      title,
+      lessons: lessons.filter(hasQuestions).map((lesson) => ({ id: lesson.id, title: lesson.title, href: lesson.href, bank: lesson.bank, own: lesson.own, size: questionCount(lesson, subject.id) })),
+    }))
     .filter((unit) => unit.lessons.length > 0);
 
   return (
     <Exam
-      course={{ country: country.id, grade: grade.slug, gradeName: grade.name, level: grade.level, subject: subject.id, subjectName: subject.name, path, units }}
+      course={{ country: country.id, grade: grade.slug, gradeName: grade.name, subject: subject.id, subjectName: subject.name, path, units }}
     />
   );
 }

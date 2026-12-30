@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useLayoutEffect, useState } from "react";
-import type { Level, SubjectArt } from "@/data/curriculum";
+import type { SubjectArt } from "@/data/curriculum";
+import type { Line } from "@/data/questions";
+import { readLine, type RawQuestion } from "@/lib/course-doc";
 import { bookPath, DESK } from "@/lib/site";
 import { recordRun, type Mode } from "@/lib/study";
 import { Climb } from "./climb";
@@ -14,11 +16,10 @@ export type ExamCourse = {
   country: string;
   grade: string;
   gradeName: string;
-  level: Level;
   subject: SubjectArt;
   subjectName: string;
   path: string;
-  units: { number: number; title: string; lessons: { id: string; title: string; href: string; size: number | null }[] }[];
+  units: { number: number; title: string; lessons: { id: string; title: string; href: string; bank: string | null; own: number; size: number | null }[] }[];
 };
 
 const COUNTS = [5, 10, 20];
@@ -62,9 +63,24 @@ export function Exam({ course }: { course: ExamCourse }) {
   async function begin() {
     setTrouble(false);
     try {
-      const { bankOf, draw } = await import("@/data/questions");
-      const bank = bankOf(course.subject, course.level);
-      const drawn = bank ? draw(bank, chosen.map((item) => item.id), count) : [];
+      const { bankSources, draw } = await import("@/data/questions");
+      // The team's own questions join the sample ones where a lesson uses both.
+      const written: Record<string, RawQuestion[]> = {};
+      if (chosen.some((item) => item.own > 0)) {
+        const response = await fetch(`/api/questions/${course.country}/${course.grade}/${course.subject}`);
+        if (!response.ok) return setTrouble(true);
+        Object.assign(written, await response.json());
+      }
+      const bank = Object.fromEntries(
+        chosen.map((item) => [
+          item.id,
+          [
+            ...bankSources(course.subject, item.bank),
+            ...(written[item.id] ?? []).map(({ prompt, options: [right, ...wrong], why, ltr }) => ({ prompt: readLine(prompt), options: [readLine(right), ...wrong.map(readLine)] as [Line, ...Line[]], why: readLine(why), ltr })),
+          ],
+        ]),
+      );
+      const drawn = draw(bank, chosen.map((item) => item.id), count);
       if (drawn.length === 0) return setTrouble(true);
       const byId = new Map(lessons.map((item) => [item.id, item]));
       setAsked(drawn.map((item) => ({ lesson: byId.get(item.lesson)!.href, title: byId.get(item.lesson)!.title, question: item.question })));

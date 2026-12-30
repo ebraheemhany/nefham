@@ -21,7 +21,7 @@ export type Question = {
 /** Chance, passed in, so that a check can repeat the same draw. */
 export type Random = () => number;
 /** Either makes a new question every time, or is one written by hand with the right option first. */
-export type Source = ((random: Random) => Question) | { prompt: string; options: [string, ...string[]]; why: string; ltr?: boolean };
+export type Source = ((random: Random) => Question) | { prompt: Line; options: [Line, ...Line[]]; why: Line; ltr?: boolean };
 /** Sources for each lesson of an outline, by lesson id such as "1-3". */
 export type Bank = Record<string, Source[]>;
 

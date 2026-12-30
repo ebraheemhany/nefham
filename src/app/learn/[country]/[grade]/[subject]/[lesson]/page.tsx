@@ -7,8 +7,9 @@ import { LessonMark } from "@/components/learn/lesson-mark";
 import { LessonNotes } from "@/components/learn/lesson-notes";
 import { LessonRoom } from "@/components/learn/lesson-room";
 import { RememberGrade } from "@/components/learn/remember-grade";
-import { hasBank } from "@/data/questions/available";
-import { allCourses, findCourse, type Lesson } from "@/lib/course";
+import { LessonVideo } from "@/components/learn/lesson-video";
+import { allCourses, hasQuestions, hasVideo, type Lesson } from "@/lib/course";
+import { getCourse } from "@/lib/server/content";
 import { bookPath, examPath } from "@/lib/site";
 
 type Props = PageProps<"/learn/[country]/[grade]/[subject]/[lesson]">;
@@ -20,12 +21,14 @@ export const instant = false;
 export const ensureStatic = "navigation";
 
 /** Finished lessons are built ahead of time. The rest are rendered on their first visit. */
-export const generateStaticParams = () =>
-  allCourses().flatMap((params) => (findCourse(params)?.lessons ?? []).filter((lesson) => lesson.content).map((lesson) => ({ ...params, lesson: lesson.id })));
+export async function generateStaticParams() {
+  const courses = await Promise.all(allCourses().map(async (params) => ({ params, course: await getCourse(params) })));
+  return courses.flatMap(({ params, course }) => (course?.lessons ?? []).filter(hasVideo).map((lesson) => ({ ...params, lesson: lesson.id })));
+}
 
 async function find(params: Props["params"]) {
   const { lesson: id, ...rest } = await params;
-  const course = findCourse(rest);
+  const course = await getCourse(rest);
   const index = course?.lessons.findIndex((lesson) => lesson.id === id) ?? -1;
   if (!course || index < 0) return null;
   const lesson = course.lessons[index];
@@ -40,9 +43,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${lesson.title}: ${course.subject.name}، ${course.grade.name}`,
     // Nothing to find on the page until the lesson has a video or questions.
-    ...(lesson.content
+    ...(hasVideo(lesson)
       ? { description: `شرح ${lesson.title} بالفيديو، وتمارين تحلّها بنفسك، وخلاصة الدرس.` }
-      : hasBank(course.subject.id, course.grade.level)
+      : hasQuestions(lesson)
         ? { description: `أسئلة على درس ${lesson.title}، وكل سؤال معه حلّه.` }
         : { robots: { index: false } }),
   };
@@ -54,7 +57,7 @@ function LessonLinks({ lessons, current }: { lessons: Lesson[]; current?: Lesson
       {lessons.map((lesson) => (
         <li key={lesson.id}>
           <Link href={lesson.href} aria-current={lesson === current ? "page" : undefined}>
-            <LessonMark href={lesson.href} number={lesson.number} ready={lesson.content !== null} />
+            <LessonMark href={lesson.href} number={lesson.number} ready={hasVideo(lesson)} />
             <bdi>{lesson.title}</bdi>
           </Link>
         </li>
@@ -69,13 +72,13 @@ export default async function LessonPage({ params }: Props) {
   const { course, unit, lesson, next } = found;
   const { country, subject, grade, path } = course;
   const book = bookPath(country.id, grade.slug, subject.id, lesson.id);
-  const practise = hasBank(subject.id, grade.level) ? examPath(country.id, grade.slug, subject.id, lesson.id) : null;
+  const practise = hasQuestions(lesson) ? examPath(country.id, grade.slug, subject.id, lesson.id) : null;
   // Beside a player there is room to show what comes after this unit.
-  const after = lesson.content ? course.units[unit.number] : undefined;
-  const another = course.lessons.find((item) => item.content && item !== lesson);
+  const after = hasVideo(lesson) ? course.units[unit.number] : undefined;
+  const another = course.lessons.find((item) => hasVideo(item) && item !== lesson);
 
   const playlist = (
-    <aside className="playlist" data-player={lesson.content !== null} aria-label={`دروس وحدة ${unit.title}`}>
+    <aside className="playlist" data-player={hasVideo(lesson)} aria-label={`دروس وحدة ${unit.title}`}>
       <header>
         <Image src={`/numerals/${unit.number}.webp`} alt="" width={320} height={320} sizes="72px" />
         <div>
@@ -140,6 +143,11 @@ export default async function LessonPage({ params }: Props) {
             notes={<LessonNotes notes={lesson.content.notes} />}
             done={{ href: path, label: `ارجع إلى دروس ${subject.name}`, text: "علامة الدرس الآن خضراء في صفحة المادة." }}
           />
+        ) : lesson.youtube ? (
+          <div className="room">
+            <LessonVideo href={lesson.href} title={lesson.title} youtube={lesson.youtube} subject={subject.id} />
+            {playlist}
+          </div>
         ) : (
           <div className="room">
             <section className="lesson-wait sky" aria-labelledby="wait-title">
@@ -170,7 +178,23 @@ export default async function LessonPage({ params }: Props) {
           </div>
         )}
 
-        {practise && lesson.content && (
+        {lesson.notes && (
+          <section className="notebook" aria-labelledby="written-notes">
+            <Render name="pencil" sizes="200px" className="notebook-pencil drift" />
+            <h2 id="written-notes" className="font-display">
+              اكتبها في كرّاستك
+            </h2>
+            <div className="notebook-text">
+              {lesson.notes.split(/\n+/).map((line, i) => (
+                <p key={i} dir="auto">
+                  {line}
+                </p>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {practise && hasVideo(lesson) && (
           <Link prefetch href={practise} className="more-practice">
             <Render name="balloon" sizes="96px" />
             <span>

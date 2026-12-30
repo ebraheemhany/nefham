@@ -2,10 +2,11 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import { countries } from "@/data/curriculum";
 import { places } from "@/lib/booking";
-import { findCourse, type Course } from "@/lib/course";
+import type { Course } from "@/lib/course";
 import { makeReport, type Report } from "@/lib/report";
 import { repairDoc } from "@/lib/study-doc";
-import { openAccounts } from "./auth";
+import { getCourse } from "./content";
+import { openDatabase } from "./database";
 
 /** How a parent follows a student: the student makes a code and hands it over. Nobody can be followed without it. */
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -14,9 +15,9 @@ const CODE_LIFE = 2 * 24 * 60 * 60 * 1000;
 const TRIES = { count: 10, within: 15 * 60 * 1000 };
 
 const open = async () => {
-  const accounts = await openAccounts();
-  if (!accounts) throw new Error("Accounts are not set up.");
-  return accounts.client;
+  const client = await openDatabase();
+  if (!client) throw new Error("There is no database.");
+  return client;
 };
 
 export async function makeCode(studentId: string) {
@@ -92,19 +93,19 @@ export async function childrenOf(parentId: string): Promise<Child[]> {
     sql: "SELECT user.id, user.name, study.data FROM follow JOIN user ON user.id = follow.student_id LEFT JOIN study ON study.user_id = user.id WHERE follow.parent_id = ? ORDER BY follow.created_at",
     args: [parentId],
   });
-  return rows.map((row) => {
+  return Promise.all(rows.map(async (row) => {
     const child = { id: String(row.id), name: String(row.name) };
     const study = row.data ? repairDoc(JSON.parse(String(row.data))).study : null;
     const country = countries.find((item) => item.id === study?.home?.country);
     const grade = country?.grades.find((item) => item.slug === study?.home?.grade);
     if (!study || !country || !grade) return { ...child, grade: null, report: null, waiting: 0 };
     const today = dayIn(places[country.id].zone ?? "UTC");
-    const courses = grade.subjects.map((subject) => findCourse({ country: country.id, grade: grade.slug, subject: subject.id })).filter((course): course is Course => course !== null);
+    const courses = (await Promise.all(grade.subjects.map((subject) => getCourse({ country: country.id, grade: grade.slug, subject: subject.id })))).filter((course): course is Course => course !== null);
     return {
       ...child,
       grade: { name: country.id === "intl" ? grade.name : `${grade.name}، ${country.label}`, country: country.id, slug: grade.slug },
       report: makeReport(study, courses, today),
       waiting: study.mistakes.filter((mistake) => mistake.step < 3 && mistake.due <= today).length,
     };
-  });
+  }));
 }

@@ -2,8 +2,8 @@
 
 import { randomInt } from "node:crypto";
 import { bookingErrors, fullPhone, hourLabel, needs, readRequest, type BookingErrors } from "@/lib/booking";
-import { deliver } from "@/lib/booking-delivery";
-import { findCourse } from "@/lib/course";
+import { deliver } from "@/lib/server/bookings";
+import { getCourse } from "@/lib/server/content";
 
 export type BookingResult =
   /** `trial`: kept on this computer during development, not sent to anyone. */
@@ -15,7 +15,7 @@ const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 export async function sendBooking(input: unknown): Promise<BookingResult> {
   const request = readRequest(input);
-  const course = request && findCourse(request);
+  const course = request && (await getCourse(request));
   if (!request || !course) return { ok: false, message: "لم نتمكن من قراءة الطلب. حدّث الصفحة وحاول مرة أخرى." };
 
   const errors = bookingErrors(request, Date.now());

@@ -6,9 +6,9 @@ import { useMemo, useState, useSyncExternalStore, type CSSProperties } from "rea
 import { Render } from "@/components/home/render";
 import { CountryPick, GradePick } from "@/components/site/school-picks";
 import { countries, type CountryId } from "@/data/curriculum";
-import { hasBank } from "@/data/questions/available";
 import { useAccount } from "@/lib/account";
-import { findCourse, type Course } from "@/lib/course";
+import { count, courseKey, findCourse, hasQuestions, lessonForms, type Course } from "@/lib/course";
+import { usePublished } from "@/lib/published";
 import { dayLabel, isoDay, parseDay, weekdayLabel } from "@/lib/dates";
 import { defaultPlan, planWeek, weekdayOf, weekStart } from "@/lib/plan";
 import { makeReport, period, reportText } from "@/lib/report";
@@ -29,19 +29,27 @@ const Tick = () => (
 
 export function Desk() {
   const study = useStudy();
-  const today = useToday();
+  const day = useToday();
   const isFinished = useFinished();
   const countryId = study.home?.country ?? "eg";
   const country = countries.find((item) => item.id === countryId) ?? countries[0];
   const grade = country.grades.find((item) => item.slug === (study.home?.grade ?? "6")) ?? country.grades[0];
+  const published = usePublished(country.id, grade.slug);
   const courses = useMemo(
-    () => grade.subjects.map((subject) => findCourse({ country: country.id, grade: grade.slug, subject: subject.id })).filter((course): course is Course => course !== null),
-    [country, grade],
+    () =>
+      grade.subjects
+        .map((subject) => ({ country: country.id, grade: grade.slug, subject: subject.id }))
+        .map((params) => findCourse(params, published?.[courseKey(params)]))
+        .filter((course): course is Course => course !== null),
+    [country, grade, published],
   );
+  // Nothing can be planned until we know which lessons the grade has.
+  const today = published ? day : "";
   const plan = study.plan ?? defaultPlan(country.id);
   const week = today ? planWeek({ country: country.id, courses, plan, today, finished: study.finished, isFinished }) : [];
   const due = today ? openMistakes(study).filter((mistake) => mistake.due <= today) : [];
   const now = week.find((item) => item.day === today);
+  const tested = courses.find((course) => course.lessons.some(hasQuestions));
   const gradeName = country.id === "intl" ? grade.name : `${grade.name}، ${country.label}`;
 
   return (
@@ -74,7 +82,7 @@ export function Desk() {
                       <strong className="font-display">
                         <bdi>{course.subject.name}</bdi>
                       </strong>
-                      {done} من {course.lessons.length} درسًا
+                      {published ? `${done} من ${count(course.lessons.length, lessonForms)}` : "\u00a0"}
                     </span>
                   </Link>
                 </li>
@@ -129,8 +137,8 @@ export function Desk() {
           {today && due.length === 0 && now?.lessons.length === 0 && (
             <li className="task-none">
               <p>{now.study ? "أتممت كل دروس خطتك." : "لا دروس في خطتك اليوم."}</p>
-              {courses.some((course) => hasBank(course.subject.id, grade.level)) && (
-                <Link href={examPath(country.id, grade.slug, (courses.find((course) => hasBank(course.subject.id, grade.level)) ?? courses[0]).subject.id)} className="text-link">
+              {tested && (
+                <Link href={examPath(country.id, grade.slug, tested.subject.id)} className="text-link">
                   جرّب اختبارًا قصيرًا
                 </Link>
               )}
@@ -141,7 +149,7 @@ export function Desk() {
       </section>
 
       <Week week={week} today={today} country={country.id} courses={courses} plan={plan} suggested={!study.plan} studied={study.days} />
-      {today && <Follow report={makeReport(study, courses, today)} gradeName={gradeName} results={study.results} practise={(href) => (courses.some((course) => href.startsWith(`${course.path}/`) && hasBank(course.subject.id, grade.level)) ? href.replace(/\/([^/]+)$/, "/exam?lesson=$1") : href)} />}
+      {today && <Follow report={makeReport(study, courses, today)} gradeName={gradeName} results={study.results} practise={(href) => (courses.some((course) => course.lessons.some((lesson) => lesson.href === href && hasQuestions(lesson))) ? href.replace(/\/([^/]+)$/, "/exam?lesson=$1") : href)} />}
       <AccountPanel />
     </main>
   );

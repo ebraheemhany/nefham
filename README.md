@@ -22,14 +22,27 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 ## Tutoring requests
 
-The booking page (`/book`) sends each request as JSON to the address in `BOOKING_WEBHOOK_URL`, for example an n8n or Zapier webhook:
+Requests from the booking page (`/book`) appear in the control panel. To be told about each one as well, set `BOOKING_WEBHOOK_URL` to an n8n or Zapier webhook, which receives it as JSON:
 
 ```bash
 # .env.local
 BOOKING_WEBHOOK_URL=https://example.com/webhook/bookings
 ```
 
-Without it, `npm run dev` keeps requests in `.data/bookings.jsonl` (ignored by git, because it holds names and phone numbers), and a production build tells visitors that booking is not open yet.
+A production build with neither a database nor a webhook tells visitors that booking is not open yet.
+
+## Control panel
+
+The team edits the site at `/admin`: units, lessons, YouTube videos, notes and questions for every subject, and the requests from the booking page. A subject shows sample content until someone publishes the real one.
+
+- **Development**: sign up, open `/admin`, and press "أنا المسؤول". The first person to do so becomes the team.
+- **Production**: sign up on the site, then run this once with the production database's settings in `.env.local`. Colleagues join with a link from the panel.
+
+```bash
+npm run make-staff -- person@example.com
+```
+
+Set `DATABASE_URL` where the site is built as well as where it runs, so that the pages are built with the published content.
 
 ## Accounts
 

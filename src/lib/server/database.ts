@@ -15,7 +15,7 @@ import {
 const url = process.env.DATABASE_URL || (process.env.NODE_ENV === "production" ? null : "file:.data/nfham.db");
 
 let client: Client | null = null;
-export function database(): Client | null {
+function database(): Client | null {
   if (!url) return null;
   if (!client) {
     if (url.startsWith("file:.data/")) mkdirSync(".data", { recursive: true });
@@ -72,29 +72,81 @@ export const libsqlDialect = (from: Client): Dialect => ({
   createQueryCompiler: () => new SqliteQueryCompiler(),
 });
 
-/** Raise this after changing the tables below, or the user fields in auth.ts. */
-export const SCHEMA_VERSION = 1;
-/** Everything besides the accounts themselves, whose tables Better Auth creates. */
-export const tables = [
+/* ---------- Tables ---------- */
+/** Raise this after changing the tables below. */
+const VERSION = 1;
+/** Everything besides the accounts themselves, whose tables Better Auth creates in auth.ts. */
+const tables = [
+  // The student's own data.
   `CREATE TABLE IF NOT EXISTS study (
-    user_id TEXT PRIMARY KEY NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+    user_id TEXT PRIMARY KEY NOT NULL,
     data TEXT NOT NULL,
     updated_at INTEGER NOT NULL
   )`,
   `CREATE TABLE IF NOT EXISTS follow (
-    parent_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
-    student_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+    parent_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
     created_at INTEGER NOT NULL,
     PRIMARY KEY (parent_id, student_id)
   )`,
   `CREATE INDEX IF NOT EXISTS follow_student ON follow (student_id)`,
-  `CREATE TABLE IF NOT EXISTS follow_code (
+  `CREATE TABLE IF NOT EXISTS follow_code (code TEXT PRIMARY KEY NOT NULL, student_id TEXT NOT NULL, expires_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS follow_try (parent_id TEXT NOT NULL, at INTEGER NOT NULL)`,
+  // What the team writes. A course is one document, saved whole: see course-doc.ts.
+  `CREATE TABLE IF NOT EXISTS course (
+    path TEXT PRIMARY KEY NOT NULL,
+    data TEXT NOT NULL,
+    published INTEGER NOT NULL DEFAULT 0,
+    version INTEGER NOT NULL DEFAULT 1,
+    updated_at INTEGER NOT NULL,
+    updated_by TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS question (
+    id TEXT PRIMARY KEY NOT NULL,
+    course TEXT NOT NULL,
+    lesson TEXT NOT NULL,
+    data TEXT NOT NULL,
+    live INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    updated_by TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS question_lesson ON question (course, lesson)`,
+  `CREATE TABLE IF NOT EXISTS booking (
     code TEXT PRIMARY KEY NOT NULL,
-    student_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
-    expires_at INTEGER NOT NULL
+    data TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new',
+    note TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    updated_by TEXT
   )`,
-  `CREATE TABLE IF NOT EXISTS follow_try (
-    parent_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
-    at INTEGER NOT NULL
-  )`,
+  `CREATE INDEX IF NOT EXISTS booking_status ON booking (status, created_at)`,
+  // Who may use the control panel.
+  `CREATE TABLE IF NOT EXISTS staff (user_id TEXT PRIMARY KEY NOT NULL, added_at INTEGER NOT NULL, added_by TEXT)`,
+  `CREATE TABLE IF NOT EXISTS staff_invite (code TEXT PRIMARY KEY NOT NULL, expires_at INTEGER NOT NULL, created_by TEXT NOT NULL)`,
 ];
+
+/** Runs a set-up step once for each version of it, in whichever process gets there first. */
+export async function upTo(client: Client, name: string, version: number, step: () => Promise<unknown>) {
+  await client.execute("CREATE TABLE IF NOT EXISTS schema_version (name TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL)");
+  const { rows } = await client.execute({ sql: "SELECT version FROM schema_version WHERE name = ?", args: [name] });
+  if (Number(rows[0]?.version ?? 0) >= version) return;
+  await step();
+  await client.execute({ sql: "INSERT INTO schema_version (name, version) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET version = excluded.version", args: [name, version] });
+}
+
+let opening: Promise<Client | null> | null = null;
+/** The database with its tables ready, or null when production has none. */
+export function openDatabase() {
+  opening ??= (async () => {
+    const client = database();
+    if (client) await upTo(client, "site", VERSION, () => client.batch(tables, "write"));
+    return client;
+  })().catch((error) => {
+    // Try again on the next request instead of remembering the failure.
+    opening = null;
+    throw error;
+  });
+  return opening;
+}

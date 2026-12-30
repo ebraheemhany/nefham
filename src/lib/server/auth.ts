@@ -7,7 +7,7 @@ import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { getMigrations } from "better-auth/db/migration";
 import type { Client } from "@libsql/client";
-import { database, libsqlDialect, SCHEMA_VERSION, tables } from "./database";
+import { libsqlDialect, openDatabase, upTo } from "./database";
 import { sendMail } from "./mail";
 
 export const roles = ["student", "parent"] as const;
@@ -55,7 +55,6 @@ const create = (client: Client, key: string) =>
       additionalFields: { role: { type: [...roles], required: true, defaultValue: "student", input: true } },
       deleteUser: {
         enabled: true,
-        // Said out loud rather than left to foreign keys, which SQLite servers may not enforce.
         beforeDelete: async ({ id }) => {
           await client.batch(
             [
@@ -63,6 +62,7 @@ const create = (client: Client, key: string) =>
               { sql: "DELETE FROM follow WHERE parent_id = ? OR student_id = ?", args: [id, id] },
               { sql: "DELETE FROM follow_code WHERE student_id = ?", args: [id] },
               { sql: "DELETE FROM follow_try WHERE parent_id = ?", args: [id] },
+              { sql: "DELETE FROM staff WHERE user_id = ?", args: [id] },
             ],
             "write",
           );
@@ -102,14 +102,13 @@ const create = (client: Client, key: string) =>
   });
 type Auth = ReturnType<typeof create>;
 
-async function prepare(auth: Auth, client: Client) {
-  await client.execute("CREATE TABLE IF NOT EXISTS app_schema (version INTEGER NOT NULL)");
-  const { rows } = await client.execute("SELECT MAX(version) AS version FROM app_schema");
-  if (Number(rows[0]?.version ?? 0) >= SCHEMA_VERSION) return;
-  const { runMigrations } = await getMigrations(auth.options);
-  await runMigrations();
-  await client.batch([...tables, { sql: "INSERT INTO app_schema (version) VALUES (?)", args: [SCHEMA_VERSION] }], "write");
-}
+/** Raise this after changing the user fields above or updating Better Auth. */
+const VERSION = 1;
+const prepare = (auth: Auth, client: Client) =>
+  upTo(client, "accounts", VERSION, async () => {
+    const { runMigrations } = await getMigrations(auth.options);
+    await runMigrations();
+  });
 
 let opening: Promise<{ auth: Auth; client: Client } | null> | null = null;
 /**
@@ -118,7 +117,7 @@ let opening: Promise<{ auth: Auth; client: Client } | null> | null = null;
  */
 export function openAccounts() {
   opening ??= (async () => {
-    const client = database();
+    const client = await openDatabase();
     const key = secret();
     if (!client || !key || (process.env.NODE_ENV === "production" && !process.env.BETTER_AUTH_URL)) {
       console.error("Accounts are closed: set DATABASE_URL, BETTER_AUTH_SECRET and BETTER_AUTH_URL to open them.");

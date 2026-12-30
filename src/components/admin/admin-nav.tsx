@@ -1,0 +1,28 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const links = [
+  { href: "/admin", label: "نظرة عامة" },
+  { href: "/admin/courses", label: "المناهج" },
+  { href: "/admin/bookings", label: "طلبات الحجز" },
+  { href: "/admin/team", label: "الفريق" },
+];
+
+export function AdminNav() {
+  const path = usePathname();
+  return (
+    <nav aria-label="لوحة التحكم" className="admin-nav">
+      <ul>
+        {links.map(({ href, label }) => (
+          <li key={href}>
+            <Link href={href} aria-current={(href === "/admin" ? path === href : path.startsWith(href)) ? "page" : undefined}>
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

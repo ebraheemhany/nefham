@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Render, type RenderName } from "@/components/home/render";
+import { loadPublished } from "@/lib/published";
 import { useStudy } from "@/lib/study";
 
 type Engine = typeof import("@/lib/search");
@@ -24,8 +25,10 @@ export function Search() {
     setFailed(false);
     try {
       const loaded = engine ?? (await import("@/lib/search"));
+      // Without a connection the sample outlines are still worth searching.
+      const [own, international] = await Promise.all([home.country, "intl"].map((country) => loadPublished(country, "all").catch(() => ({}))));
+      setIndex(loaded.buildIndex(home, { ...international, ...own }));
       setEngine(loaded);
-      setIndex(loaded.buildIndex(home));
     } catch {
       setFailed(true);
     }

@@ -10,10 +10,13 @@ import { Stars } from "@/components/site/stars";
 import { CodePick, CountryPick, GradePick, LessonPick } from "@/components/site/school-picks";
 import { countries, type CountryId, type SubjectArt } from "@/data/curriculum";
 import {
-  bookingErrors, fullPhone, hourLabel, isCountry, lessonChoices, needs, NOTE_LIMIT, places,
+  bookingErrors, fullPhone, hourLabel, isCountry, needs, NOTE_LIMIT, places,
   type BookingErrors, type BookingField, type BookingRequest, type NeedId,
 } from "@/lib/booking";
+import { courseKey, findCourse } from "@/lib/course";
+import type { Published } from "@/lib/course-doc";
 import { dayLabel } from "@/lib/dates";
+import { usePublished } from "@/lib/published";
 import { subjectPath } from "@/lib/site";
 import { ClassScene } from "./class-scene";
 import { DayPicker } from "./day-picker";
@@ -23,11 +26,12 @@ type Lesson = { country: CountryId; grade: string; subject: SubjectArt; lesson: 
 const START: Lesson = { country: "eg", grade: "6", subject: "math", lesson: "" };
 
 /** Fills the gaps in a choice, and keeps the subject when the new grade teaches it too. */
-function settle(choice: Lesson) {
+function settle(choice: Lesson, published: Record<string, Published> | null) {
   const country = countries.find((c) => c.id === choice.country) ?? countries[0];
   const grade = country.grades.find((g) => g.slug === choice.grade) ?? country.grades[5] ?? country.grades[0];
   const subject = grade.subjects.find((s) => s.id === choice.subject) ?? grade.subjects.find((s) => s.id === "math") ?? grade.subjects[0];
-  const units = lessonChoices(subject.id, grade.level);
+  const params = { country: country.id, grade: grade.slug, subject: subject.id };
+  const units = findCourse(params, published?.[courseKey(params)])?.units ?? [];
   const lesson = units.flatMap((unit) => unit.lessons).find((l) => l.id === choice.lesson);
   return { country, grade, subject, units, lesson };
 }
@@ -79,7 +83,8 @@ export function Booking({ footer }: { footer: ReactNode }) {
   const done = useRef<HTMLHeadingElement>(null);
 
   const choice = picked ?? fromAddress(query);
-  const { country, grade, subject, units, lesson } = useMemo(() => settle(choice), [choice]);
+  const published = usePublished(choice.country, countries.find((item) => item.id === choice.country)?.grades.some((item) => item.slug === choice.grade) ? choice.grade : "all");
+  const { country, grade, subject, units, lesson } = useMemo(() => settle(choice, published), [choice, published]);
   const current: Lesson = { country: country.id, grade: grade.slug, subject: subject.id, lesson: lesson?.id ?? "" };
   const place = places[country.id];
   const code = phoneCountry ?? country.id;
@@ -200,7 +205,7 @@ export function Booking({ footer }: { footer: ReactNode }) {
                   </dd>
                 </div>
               </dl>
-              {sent.trial && <p className="booked-trial">وضع التجربة: حُفظ الطلب في ملف على هذا الجهاز، ولم يصل إلى فريق نفهم.</p>}
+              {sent.trial && <p className="booked-trial">وضع التجربة: الطلب في لوحة التحكم على هذا الجهاز وحده، ولم يصل إلى فريق نفهم.</p>}
               <div className="booked-actions">
                 <Link href={subjectPath(country.id, grade.slug, subject.id) + (lesson ? `/${lesson.id}` : "")} className="button button-blue">
                   {lesson ? "افتح صفحة الدرس" : "شاهد دروس المادة"}

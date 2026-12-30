@@ -1,6 +1,7 @@
 /** Finds lessons by name. Loaded when the search opens, because it carries every outline. */
 import { countries, type CountryId } from "@/data/curriculum";
-import { findCourse } from "./course";
+import { courseKey, findCourse } from "./course";
+import type { Published } from "./course-doc";
 
 export type Found = { href: string; title: string; place: string; subject: string; art: string };
 type Entry = Found & { words: string; mine: boolean };
@@ -19,7 +20,7 @@ export const plain = (text: string) =>
     .trim();
 
 /** Every lesson of the student's country once, in their own grade when it teaches it, then SAT and IGCSE. */
-export function buildIndex(home: { country: CountryId; grade: string }): Entry[] {
+export function buildIndex(home: { country: CountryId; grade: string }, published: Record<string, Published>): Entry[] {
   const entries = new Map<string, Entry>();
   const own = countries.find((country) => country.id === home.country) ?? countries[0];
   for (const country of own.id === "intl" ? [own] : [own, ...countries.filter((item) => item.id === "intl")]) {
@@ -27,9 +28,11 @@ export function buildIndex(home: { country: CountryId; grade: string }): Entry[]
     for (const grade of grades) {
       const mine = country === own && grade.slug === home.grade;
       for (const subject of grade.subjects) {
-        // Grades of one level share an outline, so the first grade to offer it speaks for the rest.
-        const key = `${country.id}.${subject.id}.${grade.level}`;
-        const course = entries.has(`${key}.1-1`) ? null : findCourse({ country: country.id, grade: grade.slug, subject: subject.id });
+        const params = { country: country.id, grade: grade.slug, subject: subject.id };
+        const real = published[courseKey(params)];
+        // Grades of one level share a sample outline, so the first grade to offer it speaks for the rest.
+        const key = real ? courseKey(params) : `${country.id}.${subject.id}.${grade.level}`;
+        const course = !real && entries.has(`${key}.1-1`) ? null : findCourse(params, real);
         for (const unit of course?.units ?? []) {
           for (const lesson of unit.lessons) {
             entries.set(`${key}.${lesson.id}`, {

@@ -8,8 +8,8 @@ import { LessonMark } from "@/components/learn/lesson-mark";
 import { RememberGrade } from "@/components/learn/remember-grade";
 import { ResumeLink } from "@/components/learn/resume-link";
 import { SubjectList } from "@/components/learn/subject-list";
-import { hasBank } from "@/data/questions/available";
-import { allCourses, count, findCourse, lessonForms, unitForms, type Unit } from "@/lib/course";
+import { allCourses, count, hasQuestions, hasVideo, lessonForms, unitForms, type Unit } from "@/lib/course";
+import { getCourse } from "@/lib/server/content";
 import { bookPath, examPath, subjectPath } from "@/lib/site";
 
 type Props = PageProps<"/learn/[country]/[grade]/[subject]">;
@@ -23,7 +23,7 @@ export const ensureStatic = "navigation";
 export const generateStaticParams = allCourses;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const course = findCourse(await params);
+  const course = await getCourse(await params);
   if (!course) return {};
   const { subject, grade, country } = course;
   const place = country.id === "intl" ? grade.name : `${grade.name}، ${country.label}`;
@@ -50,10 +50,10 @@ function UnitCard({ unit }: { unit: Unit }) {
       <ol>
         {unit.lessons.map((lesson) => (
           <li key={lesson.id}>
-            <Link href={lesson.href} data-ready={lesson.content !== null} prefetch={lesson.content ? true : null}>
-              <LessonMark href={lesson.href} number={lesson.number} ready={lesson.content !== null} />
+            <Link href={lesson.href} data-ready={hasVideo(lesson)} prefetch={hasVideo(lesson) ? true : null}>
+              <LessonMark href={lesson.href} number={lesson.number} ready={hasVideo(lesson)} />
               <bdi>{lesson.title}</bdi>
-              {lesson.content && <span className="unit-ready">فيديو</span>}
+              {hasVideo(lesson) && <span className="unit-ready">فيديو</span>}
             </Link>
           </li>
         ))}
@@ -63,12 +63,12 @@ function UnitCard({ unit }: { unit: Unit }) {
 }
 
 export default async function SubjectPage({ params }: Props) {
-  const course = findCourse(await params);
+  const course = await getCourse(await params);
   if (!course) notFound();
   const { country, grade, subject, terms, units, lessons } = course;
   const book = bookPath(country.id, grade.slug, subject.id);
-  const tested = hasBank(subject.id, grade.level);
-  const ready = lessons.filter((lesson) => lesson.content).map(({ href, title }) => ({ href, title }));
+  const tested = lessons.some(hasQuestions);
+  const ready = lessons.filter(hasVideo).map(({ href, title }) => ({ href, title }));
 
   return (
     <main>
@@ -88,7 +88,7 @@ export default async function SubjectPage({ params }: Props) {
             <p className="course-lead">
               {count(units.length, unitForms)} فيها {count(lessons.length, lessonForms)}.{" "}
               {tested
-                ? "كل درس له أسئلة تتدرّب عليها، وفيديوهات الشرح نضيفها درسًا بعد درس."
+                ? "تدرّب على أسئلة الدروس، وشاهد الشرح في الدروس التي عليها علامة تشغيل."
                 : ready.length > 0
                   ? "الدرس الجاهز عليه علامة تشغيل، والباقي نجهّزه."
                   : "نجهّز فيديوهاتها الآن، وحتى تكتمل يشرح لك المعلّم أي درس منها مباشرة."}

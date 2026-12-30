@@ -11,7 +11,7 @@ import { mathPrimary } from "./math-primary";
 import { sciencePrimary } from "./science-primary";
 import { mix, shuffled, type Bank, type Question, type Random, type Source } from "./types";
 
-export type { Bit, Line, Question } from "./types";
+export type { Bank, Bit, Line, Question, Source } from "./types";
 
 const banks: Record<BankKey, Bank> = {
   "math.primary": mathPrimary,
@@ -30,6 +30,12 @@ function ask(source: Source, random: Random): Question {
   return { prompt: source.prompt, ...mix(random, right, wrong), why: source.why, ltr: source.ltr };
 }
 
+/** The sample questions named by a lesson, such as "primary.1-3". */
+export function bankSources(subject: SubjectArt, name: string | null): Source[] {
+  const [level, lesson] = name?.split(".") ?? [];
+  return (level && bankOf(subject, level as Level)?.[lesson]) || [];
+}
+
 /** How many different questions a lesson can give: null when they are generated without end. */
 export const sizeOf = (sources: Source[]) => (sources.some((source) => typeof source === "function") ? null : sources.length);
 
@@ -44,7 +50,7 @@ export function reshuffle(question: Question, random: Random = Math.random): Que
 export function draw(bank: Bank, lessons: string[], count: number, random: Random = Math.random) {
   const asked = new Set<string>();
   const drawn: { lesson: string; question: Question }[] = [];
-  const queues = shuffled(random, lessons.filter((id) => bank[id])).map((lesson) => ({ lesson, sources: shuffled(random, bank[lesson]), next: 0 }));
+  const queues = shuffled(random, lessons.filter((id) => bank[id]?.length > 0)).map((lesson) => ({ lesson, sources: shuffled(random, bank[lesson]), next: 0 }));
   // Written questions run out; generated ones do not. Stop after enough rounds without a new one.
   for (let idle = 0; drawn.length < count && idle < 12 && queues.length > 0; ) {
     const before = drawn.length;

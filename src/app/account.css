@@ -235,10 +235,8 @@
     background: #fff1ee;
   }
 
-  .button-danger {
+  .account-delete .button-danger {
     margin-top: 1rem;
-    background: #b32a15;
-    color: white;
   }
 
   /* ---------- On the desk ---------- */
