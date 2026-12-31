@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Alexandria, Aref_Ruqaa, Caveat, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { StudySync } from "@/components/account/account-links";
 import { SiteHeader } from "@/components/site/chrome";
+import { isTrial, siteUrl } from "@/lib/server/address";
 import { site } from "@/lib/site";
 import "@/app/globals.css";
 
@@ -38,9 +39,12 @@ export async function generateMetadata(): Promise<Metadata> {
   const name = t(site.name);
   return {
     // Addresses in the page's head are written in full from this one.
-    metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000"),
+    metadataBase: siteUrl,
     title: { default: t("نفهم | كل درس في منهجك بشرح تفهمه"), template: `%s | ${name}` },
     description: t(site.description),
+    // The picture shown when a link is shared, in WhatsApp for example.
+    openGraph: { siteName: name, images: [{ url: "/brand/share.jpg", width: 1200, height: 630, alt: name }] },
+    ...(isTrial && { robots: { index: false, follow: false } }),
   };
 }
 
